@@ -199,6 +199,21 @@ input{padding:9px}
 
 .issue-action-modal{position:fixed;inset:0;z-index:3000;background:transparent;display:block;padding:0;overflow:visible;pointer-events:none}.issue-action-modal[hidden]{display:none!important}.issue-action-card{position:fixed;left:8px;top:8px;width:min(320px,calc(100vw - 16px));max-width:calc(100vw - 16px);max-height:calc(100dvh - 16px);box-sizing:border-box;min-width:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#fff;border:1px solid #9eb5a8;border-radius:12px;padding:10px;box-shadow:0 8px 24px #0005;display:grid;gap:8px;pointer-events:auto;animation:issueCardIn .18s ease-out;-webkit-overflow-scrolling:touch;contain:layout paint}.issue-action-card .issue-action-buttons{position:sticky;bottom:-10px;background:#fff;padding:6px 0 0;z-index:2}.issue-action-card .issue-action-buttons button{min-height:42px}.issue-action-card .issue-action-head{position:sticky;top:-10px;background:#fff;padding:2px 0 6px;z-index:2}.issue-action-head{display:flex;align-items:center;justify-content:space-between;color:var(--green);font-size:15px}.issue-action-head button{border:0;background:#f3e8e8;color:#8c2525;border-radius:7px;padding:5px 9px;font-weight:800}.issue-action-card .field{min-width:0}.issue-action-card .field label{font-weight:800;color:#274b3b;font-size:12px}.issue-action-card input{width:100%;box-sizing:border-box;min-height:40px;font-size:15px;padding:7px 10px;border:1px solid #a9bdb1;border-radius:8px}.issue-action-card input#issueActionParty{color:#16813d;font-weight:700}.issue-action-card input#issueActionQty{color:#111;font-weight:700}.issue-edit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.issue-edit-grid[hidden]{display:none!important}.issue-edit-grid label{display:block;font-size:11px;font-weight:800;color:#274b3b}.issue-edit-grid input,.issue-edit-grid select{width:100%;min-width:0;box-sizing:border-box;min-height:38px;border:1px solid #a9bdb1;border-radius:7px;padding:6px;font-size:13px}.party-history{margin-top:7px;padding:8px;border:1px solid #d8e2dc;border-radius:8px;background:#f8fbf9}.party-history-row{padding:6px 0;border-bottom:1px solid #e1e9e4;font-size:11px}.party-history-row:last-child{border-bottom:0}.party-view-btn{background:#edf5ef;color:#185d39;border:1px solid #bdd5c5;border-radius:6px;padding:5px 9px;font-size:10px;font-weight:800}.issue-action-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;min-width:0}.issue-action-buttons button{box-sizing:border-box;width:100%;min-width:0;max-width:100%;margin:0;padding:8px 5px;min-height:40px;font-size:13px;white-space:normal}.issue-action-card button,.issue-action-card input,.issue-action-card select{max-width:100%;box-sizing:border-box}.issue-action-card .issue-edit-grid>*{min-width:0}.issue-action-card .issue-edit-grid input,.issue-action-card .issue-edit-grid select{width:100%}.issue-action-card .ddlist{z-index:3002;max-height:130px;overflow:auto}.issue-action-card .ddi{font-size:12px;padding:7px 9px;color:#16813d;font-weight:700}.issue-action-card .combo .dd{min-width:34px;padding:4px 7px}
 .issue-balance.all-party-total{border:2px solid #8ca99a;background:#f4faf6}.issue-balance.all-party-total b{color:#155c3d}
+/* Issue popup and party suggestion layout fixes */
+.issue-action-card{grid-template-columns:minmax(0,1fr)!important;width:min(360px,calc(100% - 16px));max-width:calc(100% - 16px);min-width:0;}
+.issue-action-card>*{min-width:0;max-width:100%;}
+.issue-action-card .issue-edit-grid{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;}
+.issue-action-card .issue-edit-grid>div{min-width:0;}
+.issue-action-card .edit-party-combo{width:100%;min-width:0;}
+.issue-action-card .edit-party-combo input{width:100%;min-width:0;padding-right:42px;}
+.issue-action-card .edit-party-combo .ddlist{left:0;right:0;width:100%;max-height:150px;}
+.issue-action-card .issue-action-buttons{grid-template-columns:repeat(2,minmax(0,1fr));}
+.issue-direction{display:inline-flex;align-items:center;justify-content:center;min-width:34px;margin:0 3px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.3px;vertical-align:middle;}
+.issue-direction.in{background:#d9f4e2;color:#126b38;border:1px solid #9bd4ae;}
+.issue-direction.out{background:#e1efff;color:#155c9a;border:1px solid #a9c9ef;}
+.issue-direction.return{background:#fff0d2;color:#925300;border:1px solid #edce8c;}
+.issue-history-party-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px;margin-top:3px;}
+
 </style></head>
 <body>
 <header><h1>Geo Bag Register(WRD,Jorhat)</h1><small>Offline geo-bag work register</small></header>
@@ -260,8 +275,8 @@ input{padding:9px}
      <div><label for="shiftEditDate">Date</label><input id="shiftEditDate" type="date"></div>
      <div><label for="shiftEditReach">Reach</label><select id="shiftEditReach"></select></div>
      <div><label for="shiftEditWork">Work</label><select id="shiftEditWork"><option>Launching</option><option>Toe key</option><option>Slope pitching</option></select></div>
-     <div><label for="shiftEditFrom">Shift Out Party</label><input id="shiftEditFrom"></div>
-     <div><label for="shiftEditTo">Shift In Party</label><input id="shiftEditTo"></div>
+     <div><label for="shiftEditFrom">Shift Out Party</label><div class="combo edit-party-combo"><input id="shiftEditFrom" autocomplete="off" placeholder="Type or select party"><button type="button" class="dd" id="shiftEditFromDD" aria-label="Show sending party suggestions">▼</button><div class="ddlist" id="shiftEditFromList" hidden></div></div></div>
+     <div><label for="shiftEditTo">Shift In Party</label><div class="combo edit-party-combo"><input id="shiftEditTo" autocomplete="off" placeholder="Type or select party"><button type="button" class="dd" id="shiftEditToDD" aria-label="Show receiving party suggestions">▼</button><div class="ddlist" id="shiftEditToList" hidden></div></div></div>
     </div>
     <div class="field"><label for="issueActionQty" id="issueActionQtyLabel">Bag Count *</label><input id="issueActionQty" type="number" inputmode="numeric" pattern="[0-9]*" min="1" step="1" required placeholder="Enter bag count"></div>
     <div class="issue-action-buttons"><button type="submit" class="primary" id="issueActionSave">Save</button><button type="button" class="secondary" id="issueActionCancel">Cancel</button></div>
@@ -311,7 +326,7 @@ function partyHistoryMarkup(reach,work,party){
   if(x.kind!=="return"&&String(x.to||"").trim().toLowerCase()===key)items.push({id:x.id,date:x.date,kind:"Shift In",party:x.to,reach:x.reach,work:x.work,qty:x.qty,other:x.from,type:"shift"});
  });
  items.sort((a,b)=>b.date.localeCompare(a.date));
- return items.length?items.map(x=>`<div class="party-history-row ${x.type==="issue"?"history-issue":"history-transfer"}"><b>${escape(fmtDate(x.date))}</b> · ${escape(x.kind)} · <b>${escape(x.qty)} bags</b><br>Party: ${issuePartyMarkup(x.party)}<br>${escape(x.reach)} · ${escape(x.work)}${x.other?` · ${issuePartyMarkup(x.other)}`:""}<div class="issue-actions"><button class="secondary" type="button" onclick="${x.type==="issue"?`openEditIssue('${String(x.id).replace(/'/g,"\\'")}',this)`:`openEditShift('${String(x.id).replace(/'/g,"\\'")}',this)`}">Edit</button><button class="danger" type="button" onclick="${x.type==="issue"?`deleteIssue('${String(x.id).replace(/'/g,"\\'")}')`:`deleteShift('${String(x.id).replace(/'/g,"\\'")}')`}">Delete</button></div></div>`).join(""):'<div class="issue-empty">No Issue, Shift In, Shift Out or Return history for this party.</div>';
+ return items.length?items.map(x=>{const dir=x.kind==="Shift In"?'<span class="issue-direction in">IN</span>':x.kind==="Shift Out"?'<span class="issue-direction out">OUT</span>':x.kind==="Return to Godown"?'<span class="issue-direction return">RETURN</span>':"",id=String(x.id).replace(/[^a-zA-Z0-9_-]/g,"");const edit=x.type==="issue"?`openEditIssue('${id}',this)`:`openEditShift('${id}',this)`,del=x.type==="issue"?`deleteIssue('${id}')`:`deleteShift('${id}')`;return `<div class="party-history-row ${x.type==="issue"?"history-issue":"history-transfer"}"><b>${escape(fmtDate(x.date))}</b> · ${escape(x.kind)} ${dir} · <b>${escape(x.qty)} bags</b><div class="issue-history-party-line">Party: ${issuePartyMarkup(x.party)}${x.other?(x.kind==="Shift In"?' · from ':x.kind==="Shift Out"?' · to ':' · ')+issuePartyMarkup(x.other):""}</div><div>${escape(x.reach)} · ${escape(x.work)}</div><div class="issue-actions"><button class="secondary" type="button" onclick="${edit}">Edit</button><button class="danger" type="button" onclick="${del}">Delete</button></div></div>`}).join(""):'<div class="issue-empty">No Issue, Shift In, Shift Out or Return history for this party.</div>';
 }
 window.viewPartyHistory=(reach,work,party,source)=>{
  const key=String(party||"").trim().toLowerCase();
@@ -383,7 +398,7 @@ function renderIssueBalances(){
  }).join("");
  const escId=v=>String(v??"").replace(/\\/g,"\\\\").replace(/'/g,"\\'");
  const transferRows=dayShifts.slice().sort((a,b)=>b.date.localeCompare(a.date)).map(t=>{
-  const label=t.kind==="return"?`Return to Godown · ${issuePartyMarkup(t.from)}`:`Transfer: ${issuePartyMarkup(t.from)} → ${issuePartyMarkup(t.to)}`;
+  const label=t.kind==="return"?`<span class="issue-direction return">RETURN</span> Return to Godown · ${issuePartyMarkup(t.from)}`:`<span class="issue-direction out">OUT</span> ${issuePartyMarkup(t.from)} → <span class="issue-direction in">IN</span> ${issuePartyMarkup(t.to)}`;
   return `<div class="issue-balance"><b>${escape(fmtDate(t.date))} · ${escape(t.reach)} · ${escape(t.work)}</b><br>${label}<br>Quantity: <span class="issue-count">${Number(t.qty)||0}</span><div class="issue-actions"><button class="secondary" type="button" onclick="openEditShift('${escId(t.id)}',this)">Edit</button><button class="danger" type="button" onclick="deleteShift('${escId(t.id)}')">Delete</button></div></div>`;
  }).join("");
  host.innerHTML='<div class="issue-subhead">Party-wise Issue and matching · '+escape(fmtDate(selectedDate))+'</div>'+(rows||'<div class="issue-empty">No party records for this date.</div>')+'<div class="issue-subhead">Combined total — all parties for this day</div>'+(combined||'<div class="issue-empty">No combined totals available.</div>')+'<div class="issue-subhead">Transfer and Return transactions</div>'+(transferRows||'<div class="issue-empty">No transfers or returns for this date.</div>');
@@ -396,44 +411,18 @@ if(issueActionModalNode && issueActionModalNode.parentElement!==document.body) d
 function adjustIssueActionViewport(){
  const modal=$("issueActionModal"),card=modal?.querySelector(".issue-action-card"),panel=$("issuePanel");
  if(!modal||modal.hidden||!card||!panel)return;
- const pr=panel.getBoundingClientRect();
- const vw=Math.max(240,document.documentElement.clientWidth||window.innerWidth||240);
- const vh=Math.max(220,document.documentElement.clientHeight||window.innerHeight||220);
- // The popup is restricted to the visible rectangle of the main Issue window.
- const pad=8,gap=8;
- const bounds={left:Math.max(0,pr.left+pad),top:Math.max(0,pr.top+pad),right:Math.min(vw,pr.right-pad),bottom:Math.min(vh,pr.bottom-pad)};
- const bw=Math.max(180,bounds.right-bounds.left),bh=Math.max(150,bounds.bottom-bounds.top);
- card.style.width=Math.max(180,Math.min(320,bw))+"px";
- card.style.maxWidth=Math.max(180,bw)+"px";
- card.style.maxHeight=Math.max(120,bh)+"px";
- card.style.left=Math.round(bounds.left)+"px";
- card.style.top=Math.round(bounds.top)+"px";
- // Measure after width is applied so wrapping and height are included.
- const cw=card.offsetWidth,ch=card.offsetHeight,target=issueActionContext?.anchor;
- let left=bounds.left,top=bounds.top;
- if(target&&target.isConnected){
-  const r=target.getBoundingClientRect();
-  const rightSpace=bounds.right-(r.right+gap),leftSpace=(r.left-gap)-bounds.left;
-  if(rightSpace>=Math.min(cw,180)) left=r.right+gap;
-  else if(leftSpace>=Math.min(cw,180)) left=r.left-cw-gap;
-  else left=Math.max(bounds.left,Math.min(r.left,bounds.right-cw));
-  const belowSpace=bounds.bottom-(r.bottom+gap),aboveSpace=(r.top-gap)-bounds.top;
-  if(belowSpace>=Math.min(ch,150)) top=r.bottom+gap;
-  else if(aboveSpace>=Math.min(ch,150)) top=r.top-ch-gap;
-  else {
-   // Keep the popup inside the panel even when the tapped button is near an edge.
-   top=Math.max(bounds.top,Math.min(r.top,bounds.bottom-Math.min(ch,bh)));
-  }
- }
- left=Math.max(bounds.left,Math.min(left,bounds.right-cw));
- top=Math.max(bounds.top,Math.min(top,bounds.bottom-ch));
- card.style.left=Math.round(left)+"px";
- card.style.top=Math.round(top)+"px";
+ const vv=window.visualViewport,vw=Math.max(240,Math.round(vv?.width||document.documentElement.clientWidth||window.innerWidth||240)),vh=Math.max(220,Math.round(vv?.height||document.documentElement.clientHeight||window.innerHeight||220)),vx=Math.max(0,Math.round(vv?.offsetLeft||0)),vy=Math.max(0,Math.round(vv?.offsetTop||0));
+ const pr=panel.getBoundingClientRect(),pad=8,gap=7,bounds={left:Math.max(vx,pr.left+pad),top:Math.max(vy,pr.top+pad),right:Math.min(vx+vw,pr.right-pad),bottom:Math.min(vy+vh,pr.bottom-pad)};
+ const bw=Math.max(170,bounds.right-bounds.left),bh=Math.max(110,bounds.bottom-bounds.top);
+ card.style.width=Math.max(170,Math.min(360,bw))+"px";card.style.maxWidth=Math.max(170,bw)+"px";card.style.maxHeight=Math.max(110,bh)+"px";card.style.left=Math.round(bounds.left)+"px";card.style.top=Math.round(bounds.top)+"px";
+ const cw=Math.min(card.offsetWidth,bw),ch=Math.min(card.offsetHeight,bh),target=issueActionContext?.anchor;let left=bounds.left,top=bounds.top;
+ if(target&&target.isConnected){const r=target.getBoundingClientRect(),rightSpace=bounds.right-r.right-gap,leftSpace=r.left-bounds.left-gap;if(rightSpace>=Math.min(cw,190))left=r.right+gap;else if(leftSpace>=Math.min(cw,190))left=r.left-cw-gap;else left=Math.max(bounds.left,Math.min(r.left,bounds.right-cw));const below=bounds.bottom-r.bottom-gap,above=r.top-bounds.top-gap;if(below>=Math.min(ch,170))top=r.bottom+gap;else if(above>=Math.min(ch,170))top=r.top-ch-gap;else top=Math.max(bounds.top,Math.min(r.top,bounds.bottom-ch));}
+ left=Math.max(bounds.left,Math.min(left,bounds.right-cw));top=Math.max(bounds.top,Math.min(top,bounds.bottom-ch));card.style.left=Math.round(left)+"px";card.style.top=Math.round(top)+"px";
 }
 
 if(window.visualViewport){visualViewport.addEventListener("resize",adjustIssueActionViewport);visualViewport.addEventListener("scroll",adjustIssueActionViewport)}window.addEventListener("resize",adjustIssueActionViewport,{passive:true});window.addEventListener("orientationchange",()=>setTimeout(adjustIssueActionViewport,80));const issuePanelForPopup=$("issuePanel");if(issuePanelForPopup){issuePanelForPopup.addEventListener("scroll",()=>{if(!$("issueActionModal").hidden)adjustIssueActionViewport()},{passive:true});} window.addEventListener("scroll",()=>{if(!$("issueActionModal").hidden)adjustIssueActionViewport()},{passive:true});
 $("issueDate").addEventListener("change",renderIssueBalances);
-function closeIssueAction(){const m=$("issueActionModal");if(m){m.hidden=true;m.style.height="";m.style.top="";}$("issueShiftEditFields").hidden=true;$("shiftEditTo").parentElement.hidden=false;$("issueActionPartyWrap").hidden=false;issueActionContext=null;const l=$("issueActionPartyList");if(l)l.hidden=true}
+function closeIssueAction(){const m=$("issueActionModal");if(m){m.hidden=true;m.style.height="";m.style.top="";}$("issueShiftEditFields").hidden=true;$("shiftEditTo").parentElement.hidden=false;$("issueActionPartyWrap").hidden=false;issueActionContext=null;const l=$("issueActionPartyList");if(l)l.hidden=true;["shiftEditFromList","shiftEditToList"].forEach(id=>{const el=$(id);if(el)el.hidden=true;});}
 function openIssueAction(date,reach,work,party,kind,source){
  const anchor=source||[...document.querySelectorAll(".issue-balance[data-party-key]")].find(el=>el.dataset.partyKey===String(party||"").trim().toLowerCase()&&el.dataset.reach===reach&&el.dataset.work===work)||null;
  issueActionContext={date,reach,work,party,kind,anchor};
@@ -449,17 +438,22 @@ function openIssueAction(date,reach,work,party,kind,source){
  requestAnimationFrame(adjustIssueActionViewport);
 }
 window.openIssueAction=openIssueAction;
-window.openEditShift=(id,source)=>{const x=shiftRecords.find(q=>q.id===id);if(!x)return;const party=x.from;const anchor=source||[...document.querySelectorAll(".issue-balance[data-party-key]")].find(el=>el.dataset.partyKey===String(party).trim().toLowerCase()&&el.dataset.reach===x.reach&&el.dataset.work===x.work)||null;issueActionContext={kind:"editShift",id,anchor};$("issueActionTitle").textContent=x.kind==="return"?"Edit Return":"Edit Shift In / Shift Out";$("issueActionPartyWrap").hidden=true;$("issueShiftEditFields").hidden=false;$("shiftEditTo").parentElement.hidden=x.kind==="return";$("shiftEditFrom").previousElementSibling.textContent=x.kind==="return"?"Party Name":"Shift Out Party";$("shiftEditTo").previousElementSibling.textContent="Shift In Party";$("shiftEditDate").value=x.date;fillIssueReach();$("shiftEditReach").innerHTML=$("issueReach").innerHTML;$("shiftEditReach").value=x.reach;$("shiftEditWork").value=normWork(x.work);$("shiftEditFrom").value=x.from;$("shiftEditTo").value=x.to;$("issueActionQty").value=x.qty;$("issueActionQtyLabel").textContent="Bag Count *";$("issueActionSave").textContent="Save Changes";const m=$("issueActionModal");m.hidden=false;requestAnimationFrame(adjustIssueActionViewport)};
-window.openEditIssue=(id,source)=>{const x=issueRecords.find(q=>q.id===id);if(!x)return;const anchor=source||[...document.querySelectorAll(".issue-balance[data-party-key]")].find(el=>el.dataset.partyKey===String(x.party).trim().toLowerCase()&&el.dataset.reach===x.reach&&el.dataset.work===x.work)||null;issueActionContext={kind:"editIssue",id,anchor};$("issueActionTitle").textContent="Edit Bag Issue";$("issueActionPartyWrap").hidden=true;$("issueShiftEditFields").hidden=false;$("shiftEditTo").parentElement.hidden=true;$("shiftEditFrom").previousElementSibling.textContent="Party Name";$("shiftEditDate").value=x.date;fillIssueReach();$("shiftEditReach").innerHTML=$("issueReach").innerHTML;$("shiftEditReach").value=x.reach;$("shiftEditWork").value=normWork(x.work);$("shiftEditFrom").value=x.party;$("issueActionQty").value=x.qty;$("issueActionQtyLabel").textContent="Bags Issued *";$("issueActionSave").textContent="Save Changes";const m=$("issueActionModal");m.hidden=false;requestAnimationFrame(adjustIssueActionViewport)};
+window.openEditShift=(id,source)=>{const x=shiftRecords.find(q=>q.id===id);if(!x)return;const party=x.from;const anchor=source||[...document.querySelectorAll(".issue-balance[data-party-key]")].find(el=>el.dataset.partyKey===String(party).trim().toLowerCase()&&el.dataset.reach===x.reach&&el.dataset.work===x.work)||null;issueActionContext={kind:"editShift",id,anchor};$("issueActionTitle").textContent=x.kind==="return"?"Edit Return":"Edit Shift In / Shift Out";$("issueActionPartyWrap").hidden=true;$("issueShiftEditFields").hidden=false;$("shiftEditTo").parentElement.hidden=x.kind==="return";$("shiftEditFrom").previousElementSibling.textContent=x.kind==="return"?"Party Name":"Shift Out Party";$("shiftEditTo").previousElementSibling.textContent="Shift In Party";$("shiftEditDate").value=x.date;fillIssueReach();$("shiftEditReach").innerHTML=$("issueReach").innerHTML;$("shiftEditReach").value=x.reach;$("shiftEditWork").value=normWork(x.work);$("shiftEditFrom").value=x.from;$("shiftEditTo").value=x.to;$("shiftEditFromList").hidden=true;$("shiftEditToList").hidden=true;$("issueActionQty").value=x.qty;$("issueActionQtyLabel").textContent="Bag Count *";$("issueActionSave").textContent="Save Changes";const m=$("issueActionModal");m.hidden=false;requestAnimationFrame(adjustIssueActionViewport)};
+window.openEditIssue=(id,source)=>{const x=issueRecords.find(q=>q.id===id);if(!x)return;const anchor=source||[...document.querySelectorAll(".issue-balance[data-party-key]")].find(el=>el.dataset.partyKey===String(x.party).trim().toLowerCase()&&el.dataset.reach===x.reach&&el.dataset.work===x.work)||null;issueActionContext={kind:"editIssue",id,anchor};$("issueActionTitle").textContent="Edit Bag Issue";$("issueActionPartyWrap").hidden=true;$("issueShiftEditFields").hidden=false;$("shiftEditTo").parentElement.hidden=true;$("shiftEditFrom").previousElementSibling.textContent="Party Name";$("shiftEditDate").value=x.date;fillIssueReach();$("shiftEditReach").innerHTML=$("issueReach").innerHTML;$("shiftEditReach").value=x.reach;$("shiftEditWork").value=normWork(x.work);$("shiftEditFrom").value=x.party;$("shiftEditFromList").hidden=true;$("shiftEditToList").hidden=true;$("issueActionQty").value=x.qty;$("issueActionQtyLabel").textContent="Bags Issued *";$("issueActionSave").textContent="Save Changes";const m=$("issueActionModal");m.hidden=false;requestAnimationFrame(adjustIssueActionViewport)};
 window.editShift=window.openEditShift;
 window.editShift=window.openEditShift;
 window.issueShift=(date,reach,work,party,direction,source)=>openIssueAction(date,reach,work,party,direction,source);
 window.issueReturn=(date,reach,work,party,source)=>openIssueAction(date,reach,work,party,"return",source);
-function renderIssueActionSuggestions(){const inp=$("issueActionParty"),list=$("issueActionPartyList"),q=inp.value.trim().toLowerCase();const names=allBoats().filter(n=>!q||n.toLowerCase().includes(q));list.innerHTML='<div class="ddt">Select a party name</div>'+(names.length?names.map(n=>ddRow(n,"")).join(""):'<div class="ddi none">No matching party names</div>');list.hidden=false;}
+function issuePartyNames(){const raw=[...allBoats(),...issueRecords.map(x=>x.party),...shiftRecords.flatMap(x=>[x.from,x.to])].map(x=>String(x||"").trim()).filter(Boolean),seen=new Set();return raw.filter(n=>{const k=n.toLowerCase();if(seen.has(k))return false;seen.add(k);return true}).sort(byBoat)}
+function renderIssueActionSuggestions(){const inp=$("issueActionParty"),list=$("issueActionPartyList"),q=inp.value.trim().toLowerCase();const names=issuePartyNames().filter(n=>!q||n.toLowerCase().includes(q));list.innerHTML='<div class="ddt">Select a party name</div>'+(names.length?names.map(n=>ddRow(n,"")).join(""):'<div class="ddi none">No matching party names</div>');list.hidden=false;}
 $("issueActionParty").addEventListener("input",()=>{const el=$("issueActionParty");el.dataset.suggested="";el.dataset.selectedValue="";renderIssueActionSuggestions()});
 function clearIssueActionParty(e){const el=e.currentTarget,back=e.key==="Backspace"||e.inputType==="deleteContentBackward";if(el.dataset.suggested==="1"&&back){el.value="";el.dataset.suggested="";el.dataset.selectedValue="";e.preventDefault();renderIssueActionSuggestions()}}$("issueActionParty").addEventListener("keydown",clearIssueActionParty);$("issueActionParty").addEventListener("beforeinput",clearIssueActionParty);
 $("issueActionPartyDD").addEventListener("click",renderIssueActionSuggestions);
 $("issueActionPartyList").addEventListener("click",e=>{const row=e.target.closest(".ddi");if(!row||!row.dataset.v)return;const inp=$("issueActionParty");inp.value=row.dataset.v;inp.dataset.suggested="1";inp.dataset.selectedValue=row.dataset.v;$("issueActionPartyList").hidden=true});
+function renderEditPartySuggestions(inputId,listId){const inp=$(inputId),list=$(listId),q=inp.value.trim().toLowerCase(),names=issuePartyNames().filter(n=>!q||n.toLowerCase().includes(q));list.innerHTML='<div class="ddt">Select a party name</div>'+(names.length?names.map(n=>ddRow(n,"")).join(""):'<div class="ddi none">No matching party names</div>');list.hidden=false;}
+function setupEditPartySuggestions(inputId,listId,buttonId){const inp=$(inputId),list=$(listId),btn=$(buttonId);if(!inp||!list||!btn)return;inp.addEventListener("input",()=>{inp.dataset.selectedValue="";renderEditPartySuggestions(inputId,listId)});inp.addEventListener("focus",()=>renderEditPartySuggestions(inputId,listId));btn.addEventListener("click",()=>renderEditPartySuggestions(inputId,listId));list.addEventListener("click",e=>{const row=e.target.closest(".ddi");if(!row||!row.dataset.v)return;inp.value=row.dataset.v;inp.dataset.selectedValue=row.dataset.v;list.hidden=true;});inp.addEventListener("keydown",e=>{if(e.key==="Escape")list.hidden=true;});}
+setupEditPartySuggestions("shiftEditFrom","shiftEditFromList","shiftEditFromDD");setupEditPartySuggestions("shiftEditTo","shiftEditToList","shiftEditToDD");
+
 $("issueActionClose").addEventListener("click",closeIssueAction);$("issueActionCancel").addEventListener("click",closeIssueAction);
 $("issueActionForm").addEventListener("submit",e=>{e.preventDefault();const c=issueActionContext;if(!c)return;const qty=num($("issueActionQty").value);if(!Number.isInteger(qty)||qty<1){alert("Enter a whole number of bags greater than zero.");$("issueActionQty").focus();return}
  if(c.kind==="editIssue"){
