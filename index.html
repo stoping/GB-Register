@@ -232,6 +232,15 @@ input{padding:9px}
 
 
 .all-work-heading{margin:8px 0 5px;padding:5px 8px;border-radius:7px;background:#e6f2ed;color:#14532d;font-weight:800;border-left:3px solid #166534}
+
+/* Daily Totals: keep each work type in its own compact summary panel. */
+.daily-work-sections{display:grid;gap:7px;padding:7px 9px;background:#e8f3ef}
+.daily-work-section{border:1px solid #9bc8b6;border-radius:9px;overflow:hidden;background:#fff;margin:0;padding:0}
+.daily-work-title{display:flex;justify-content:space-between;align-items:center;gap:8px;background:#124638;color:#fff;padding:6px 9px;font-size:12px;text-transform:uppercase}
+.daily-work-detail{padding:6px 9px;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.daily-work-detail>div+div{margin-top:3px}
+.daily-work-detail .daily-party-name{color:#176b36;font-weight:800}
+@media(max-width:600px){.daily-work-sections{gap:6px;padding:6px}.daily-work-title{font-size:12px;padding:6px 8px}.daily-work-detail{font-size:11px;padding:5px 8px;line-height:1.45}}
 </style></head>
 <body>
 <header><h1>Geo Bag Register(WRD,Jorhat)</h1><small>Offline geo-bag work register</small></header>
@@ -641,10 +650,17 @@ function reachLine(d,selectedWork=""){
   return parts.length?escape(r.name)+": "+parts.join(" | "):"";
  }).filter(Boolean).join("<br>");
 }
-function dayHead(date,d){return `<button class="dayhead" type="button" aria-expanded="false"><span>${escape(date)}</span><span>Day Total: ${d.total}　＋</span></button>`}
+function dayHead(date,d,selectedWork=""){const total=selectedWork?(d.works[selectedWork]||0):d.total;return `<button class="dayhead" type="button" aria-expanded="false"><span>${escape(date)}</span><span>Day Total: ${total}　＋</span></button>`}
 function dayDetails(d,selectedWork=""){
- const shownTotal=selectedWork?(d.works[selectedWork]||0):d.total;
- return `<div class="boats">Work-wise: ${workLine(d.works,selectedWork)}<br>Reach-wise:<br>${reachLine(d,selectedWork)}<br>Party-wise: ${boatLine(d,selectedWork)}</div>`;
+ const works=selectedWork?[selectedWork]:WORKS;
+ return `<div class="daily-work-sections">${works.map(work=>{
+  const rows=d.items.filter(r=>r.work===work),total=rows.reduce((n,r)=>n+(Number(r.launch)||0),0);
+  const reaches=new Map(),parties=new Map();
+  rows.forEach(r=>{const rk=r.reach||"—";reaches.set(rk,(reaches.get(rk)||0)+(Number(r.launch)||0));const key=String(r.boat||"").trim();parties.set(key,(parties.get(key)||0)+(Number(r.launch)||0))});
+  const reachHtml=[...reaches.entries()].sort((a,b)=>reachCmp(a[0],b[0])).map(([name,value])=>`<span>${escape(name)}: <b>${value}</b></span>`).join(" &nbsp;|&nbsp; ")||"No entries";
+  const partyHtml=[...parties.entries()].sort((a,b)=>byBoat(a[0],b[0])).map(([name,value])=>`<span class="daily-party-name">${escape(name)}</span>: <b>${value}</b>`).join(" &nbsp;|&nbsp; ")||"No entries";
+  return `<section class="daily-work-section"><div class="daily-work-title"><b>${escape(work)}</b><b>Total: ${total}</b></div><div class="daily-work-detail"><div><b>Reach-wise:</b> ${reachHtml}</div><div><b>Party-wise:</b> ${partyHtml}</div></div></section>`;
+ }).join("")}</div>`;
 }
 let pgD=31,pgA=7,lastF="d";
 function filterDesc(p){const a=[],d=$(p+"Date").value,t=$(p+"DateTo").value,b=$(p+"Boat").value.trim(),reach=$(p+"Reach").value,work=$(p+"Work").value,f=$(p+"ChF").value,c=$(p+"ChT").value;
@@ -684,7 +700,7 @@ function moreBtn(k,left){return left>0?`<div class="note" style="margin-top:10px
 window.moreDays=k=>{if(k==="D"){pgD+=31;renderDaily(true)}else{pgA+=7;renderAll(true)}};
 function renderDaily(more){if(!more)pgD=31;
  const selectedWork=$("dWork").value||"",list=filt("d"),g=groups(list),dates=Object.keys(g).sort().reverse(),show=dates.slice(0,pgD);
- $("listDaily").innerHTML=dates.length?summaryHTML(list,filterActive("d"),g,selectedWork)+show.map(date=>`<div class="day">${dayHead(date,g[date])}<div class="day-content" hidden>${dayDetails(g[date],selectedWork)}</div></div>`).join("")+moreBtn("D",dates.length-show.length):'<div class="empty">No entries found.</div>'}
+ $("listDaily").innerHTML=dates.length?summaryHTML(list,filterActive("d"),g,selectedWork)+show.map(date=>`<div class="day">${dayHead(date,g[date],selectedWork)}<div class="day-content" hidden>${dayDetails(g[date],selectedWork)}</div></div>`).join("")+moreBtn("D",dates.length-show.length):'<div class="empty">No entries found.</div>'}
 function allEntriesPartyMarkup(items,selectedWork=""){
  const source=selectedWork?items.filter(r=>r.work===selectedWork):items;
  const byWork=new Map();
@@ -701,7 +717,7 @@ function allEntriesPartyMarkup(items,selectedWork=""){
 }
 function renderAll(more){if(!more)pgA=7;
  const selectedWork=$("aWork").value||"",list=filt("a"),g=groups(list),dates=Object.keys(g).sort().reverse(),show=dates.slice(0,pgA);
- $("listAll").innerHTML=dates.length?summaryHTML(list,filterActive("a"),g,selectedWork)+show.map(date=>{const d=g[date];return `<div class="day">${dayHead(date,d)}<div class="day-content" hidden>${dayDetails(d,selectedWork)}<div class="all-party-list">${allEntriesPartyMarkup(d.items,selectedWork)}</div></div></div>`}).join("")+moreBtn("A",dates.length-show.length):'<div class="empty">No entries found.</div>'}
+ $("listAll").innerHTML=dates.length?summaryHTML(list,filterActive("a"),g,selectedWork)+show.map(date=>{const d=g[date];return `<div class="day">${dayHead(date,d,selectedWork)}<div class="day-content" hidden>${dayDetails(d,selectedWork)}<div class="all-party-list">${allEntriesPartyMarkup(d.items,selectedWork)}</div></div></div>`}).join("")+moreBtn("A",dates.length-show.length):'<div class="empty">No entries found.</div>'}
 
 function render(){
  renderReachTodayCards();
