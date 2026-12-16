@@ -242,6 +242,20 @@ input{padding:9px}
 .daily-work-detail>div+div{margin-top:3px}
 .daily-work-detail .daily-party-name{color:#176b36;font-weight:800}
 @media(max-width:600px){.daily-work-sections{gap:6px;padding:6px}.daily-work-title{font-size:12px;padding:6px 8px}.daily-work-detail{font-size:11px;padding:5px 8px;line-height:1.45}}
+
+/* Compact, grouped Issue Register history */
+.party-history{padding:6px 7px!important;line-height:1.25!important}
+.history-party-heading{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 8px;padding:5px 7px;margin:4px 0;background:#e7f3ec;border-radius:6px;color:#145b37}
+.history-party-heading .issue-party-name{font-size:14px;font-weight:900}
+.history-party-heading>span:last-child{font-size:10px;color:#40564a}
+.history-group-title{font-size:11px;font-weight:900;color:#145b37;background:#edf6f0;padding:4px 7px;margin-top:4px;border-radius:5px}
+.party-history-compact-row{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;padding:4px 2px;border-bottom:1px solid #dce6e1;font-size:11px;line-height:1.2}
+.history-compact-label{flex:0 0 auto;min-width:74px;color:#263b31;font-weight:600}
+.history-compact-qty{flex:0 0 auto;color:#145b37;font-size:12px;font-weight:900;white-space:nowrap}
+.history-other{min-width:0;flex:1 1 auto;font-size:10px;color:#53645a;overflow-wrap:anywhere}
+.history-compact-actions{display:flex;gap:3px;flex:0 0 auto;margin-left:auto}
+.history-compact-actions button{padding:3px 6px!important;font-size:9px!important;min-height:25px;border-radius:5px!important}
+
 </style></head>
 <body>
 <header><h1>Geo Bag Register(WRD,Jorhat)</h1><small>Offline geo-bag work register</small></header>
@@ -348,13 +362,23 @@ function partyBalance(date,reach,work,party){const key=[date,normReach(reach),no
 function issuePartyMarkup(name){return `<span class="issue-party-name">${escape(name||"")}</span>`;}
 function partyHistoryMarkup(reach,work,party,date){
  const key=String(party||"").trim().toLowerCase(),selectedDate=date||$("issueDate")?.value||today(),items=[];
- issueRecords.filter(x=>x.date===selectedDate&&String(x.party||"").trim().toLowerCase()===key).forEach(x=>items.push({id:x.id,date:x.date,kind:"Issue added",party:x.party,reach:x.reach,work:x.work,qty:x.qty,type:"issue"}));
- shiftRecords.filter(x=>x.date===selectedDate).forEach(x=>{
-  if(String(x.from||"").trim().toLowerCase()===key)items.push({id:x.id,date:x.date,kind:x.kind==="return"?"Return to Godown":"Shift Out",party:x.from,reach:x.reach,work:x.work,qty:x.qty,other:x.to,type:"shift"});
-  if(x.kind!=="return"&&String(x.to||"").trim().toLowerCase()===key)items.push({id:x.id,date:x.date,kind:"Shift In",party:x.to,reach:x.reach,work:x.work,qty:x.qty,other:x.from,type:"shift"});
+ const sameScope=x=>normReach(x.reach)===normReach(reach)&&normWork(x.work)===normWork(work);
+ issueRecords.filter(x=>x.date===selectedDate&&String(x.party||"").trim().toLowerCase()===key&&sameScope(x)).forEach(x=>items.push({id:x.id,kind:"Issue",party:x.party,reach:x.reach,work:x.work,qty:x.qty,type:"issue",rank:0}));
+ shiftRecords.filter(x=>x.date===selectedDate&&sameScope(x)).forEach(x=>{
+  if(x.kind==="return"&&String(x.from||"").trim().toLowerCase()===key)items.push({id:x.id,kind:"Return",party:x.from,reach:x.reach,work:x.work,qty:x.qty,type:"shift",other:"Godown",rank:3});
+  else if(x.kind!=="return"&&String(x.from||"").trim().toLowerCase()===key)items.push({id:x.id,kind:"Shift Out",party:x.from,reach:x.reach,work:x.work,qty:x.qty,other:x.to,type:"shift",rank:2});
+  else if(x.kind!=="return"&&String(x.to||"").trim().toLowerCase()===key)items.push({id:x.id,kind:"Shift In",party:x.to,reach:x.reach,work:x.work,qty:x.qty,other:x.from,type:"shift",rank:1});
  });
- items.sort((a,b)=>b.date.localeCompare(a.date));
- return items.length?items.map(x=>{const dir=x.kind==="Shift In"?'<span class="issue-direction in">IN</span>':x.kind==="Shift Out"?'<span class="issue-direction out">OUT</span>':x.kind==="Return to Godown"?'<span class="issue-direction return">RETURN</span>':"",id=String(x.id).replace(/[^a-zA-Z0-9_-]/g,"");const edit=x.type==="issue"?`openEditIssue('${id}',this)`:`openEditShift('${id}',this,'${x.kind}')`,del=x.type==="issue"?`deleteIssue('${id}')`:`deleteShift('${id}')`;return `<div class="party-history-row ${x.type==="issue"?"history-issue":"history-transfer"}"><b>${escape(fmtDate(x.date))}</b> · ${escape(x.kind)} ${dir} · <b>${escape(x.qty)} bags</b><div class="issue-history-party-line">Party: ${issuePartyMarkup(x.party)}${x.other?(x.kind==="Shift In"?' · from ':x.kind==="Shift Out"?' · to ':' · ')+issuePartyMarkup(x.other):""}</div><div>${escape(x.reach)} · ${escape(x.work)}</div><div class="issue-actions"><button class="secondary" type="button" onclick="${edit}">Edit</button><button class="danger" type="button" onclick="${del}">Delete</button></div></div>`}).join(""):'<div class="issue-empty">No Issue, Shift In, Shift Out or Return history for this party.</div>';
+ items.sort((a,b)=>a.rank-b.rank);
+ const ordinal=n=>{const v=n%100;if(v>=11&&v<=13)return n+"th";return n+({1:"st",2:"nd",3:"rd"}[n%10]||"th")};
+ const counts={Issue:0,"Shift In":0,"Shift Out":0,Return:0};
+ const rows=items.map(x=>{const n=++counts[x.kind],id=String(x.id).replace(/[^a-zA-Z0-9_-]/g,"");const edit=x.type==="issue"?`openEditIssue('${id}',this)`:`openEditShift('${id}',this,'${x.kind==="Return"?"return":x.kind}')`,del=x.type==="issue"?`deleteIssue('${id}')`:`deleteShift('${id}')`;const label=x.kind==="Return"?"Return":x.kind;const other=x.other?`<span class="history-other">${x.kind==="Shift In"?"from ":x.kind==="Shift Out"?"to ":"· "}${issuePartyMarkup(x.other)}</span>`:"";return `<div class="party-history-compact-row ${x.kind==="Issue"?"history-issue":"history-transfer"}"><span class="history-compact-label">${ordinal(n)} ${label}</span><b class="history-compact-qty">${escape(x.qty)} bags</b>${other}<span class="history-compact-actions"><button class="secondary" type="button" onclick="${edit}">Edit</button><button class="danger" type="button" onclick="${del}">Delete</button></span></div>`}).join("");
+ if(!items.length)return '<div class="issue-empty">No Issue, Shift In, Shift Out or Return history for this party.</div>';
+ const transfers=items.some(x=>x.kind!=="Issue");
+ const issueRows=rows.split('<!--never-->');
+ return `<div class="history-party-heading">${issuePartyMarkup(party)}<span>${escape(reach)} · ${escape(work)}</span></div><div class="history-group-title">Issues</div>${items.filter(x=>x.kind==="Issue").map((x,i)=>historyRow(x,i+1)).join("")}${transfers?`<div class="history-group-title">Transfers and Returns</div>${items.filter(x=>x.kind!=="Issue").map(x=>historyRow(x,countsForKind(items,x))).join("")}`:""}`;
+ function countsForKind(all,x){return all.filter(y=>y.kind===x.kind).indexOf(x)+1}
+ function historyRow(x,n){const id=String(x.id).replace(/[^a-zA-Z0-9_-]/g,"");const edit=x.type==="issue"?`openEditIssue('${id}',this)`:`openEditShift('${id}',this,'${x.kind==="Return"?"return":x.kind}')`,del=x.type==="issue"?`deleteIssue('${id}')`:`deleteShift('${id}')`;const label=x.kind==="Return"?"Return":x.kind;const other=x.other?`<span class="history-other">${x.kind==="Shift In"?"from ":x.kind==="Shift Out"?"to ":"· "}${issuePartyMarkup(x.other)}</span>`:"";return `<div class="party-history-compact-row ${x.kind==="Issue"?"history-issue":"history-transfer"}"><span class="history-compact-label">${ordinal(n)} ${label}</span><b class="history-compact-qty">${escape(x.qty)} bags</b>${other}<span class="history-compact-actions"><button class="secondary" type="button" onclick="${edit}">Edit</button><button class="danger" type="button" onclick="${del}">Delete</button></span></div>`}
 }
 window.viewPartyHistory=(reach,work,party,source)=>{
  const key=String(party||"").trim().toLowerCase();
