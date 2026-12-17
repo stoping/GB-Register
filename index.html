@@ -250,9 +250,9 @@ input{padding:9px}
 .history-party-heading>span:last-child{font-size:10px;color:#40564a}
 .history-group-title{font-size:11px;font-weight:900;color:#145b37;background:#edf6f0;padding:4px 7px;margin-top:4px;border-radius:5px}
 .party-history-compact-row{display:flex;align-items:center;gap:5px;flex-wrap:nowrap;min-width:0;padding:4px 2px;border-bottom:1px solid #dce6e1;font-size:11px;line-height:1.2}
-.history-compact-label{flex:0 0 auto;min-width:74px;color:#263b31;font-weight:600}
+.history-compact-label{flex:0 0 auto;min-width:0;color:#263b31;font-weight:600}
 .history-compact-qty{flex:0 0 auto;color:#145b37;font-size:12px;font-weight:900;white-space:nowrap}
-.history-other{min-width:0;flex:1 1 auto;font-size:10px;color:#53645a;overflow-wrap:anywhere}
+.history-other{min-width:0;flex:1 1 0;font-size:9px;color:#53645a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.history-other .issue-party-name{font-size:9px;white-space:nowrap;max-width:100%;vertical-align:baseline}.history-transfer-meta{display:flex;align-items:center;gap:3px;flex:0 0 auto;min-width:0;white-space:nowrap}.history-transfer-meta .history-compact-label{min-width:0}.history-transfer-meta .history-compact-qty{font-size:10px}
 .history-compact-actions{display:flex;gap:3px;flex:0 0 auto;margin-left:auto}
 .history-compact-actions button{padding:3px 6px!important;font-size:9px!important;min-height:25px;border-radius:5px!important}
 .history-godown-mark{display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;border-radius:999px;background:#dce9ff;border:1px solid #a9c4ed;color:#123f78;font-size:9px;font-weight:900;letter-spacing:.25px;vertical-align:middle;white-space:nowrap}
@@ -386,7 +386,8 @@ function partyHistoryMarkup(reach,work,party,date){
   const label=x.kind==="Return"?"Return":x.kind==="Issue"?`${ordinal(n)} Issue`:ordinal(n);
   const direction=x.kind==="Shift In"?'<span class="issue-direction in">IN</span>':x.kind==="Shift Out"?'<span class="issue-direction out">OUT</span>':'';
   const other=x.kind==="Return"?'<span class="history-other"><span class="history-godown-mark">GODOWN</span></span>':x.other?`<span class="history-other">${x.kind==="Shift In"?"from ":"to "}${issuePartyMarkup(x.other)}</span>`:"";
-  return `<div class="party-history-compact-row ${x.kind==="Issue"?"history-issue":"history-transfer"}"><span class="history-compact-label">${label}</span>${direction}<b class="history-compact-qty">${escape(x.qty)} bags</b>${other}<span class="history-compact-actions"><button class="secondary" type="button" onclick="${edit}">Edit</button><button class="danger" type="button" onclick="${del}">Delete</button></span></div>`;
+  const transferMeta=`<span class="history-transfer-meta"><span class="history-compact-label">${label}</span>${direction}<b class="history-compact-qty">${escape(x.qty)} bags</b></span>`;
+  return `<div class="party-history-compact-row ${x.kind==="Issue"?"history-issue":"history-transfer"}">${x.kind==="Issue"?`<span class="history-compact-label">${label}</span><b class="history-compact-qty">${escape(x.qty)} bags</b>`:transferMeta}${other}<span class="history-compact-actions"><button class="secondary" type="button" onclick="${edit}">Edit</button><button class="danger" type="button" onclick="${del}">Delete</button></span></div>`;
  }
 }
 window.viewPartyHistory=(reach,work,party,source)=>{
