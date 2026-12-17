@@ -373,6 +373,85 @@ input{padding:9px}
 }
 .history-compact-actions button.danger{width:61px;}
 
+
+/* Final compact history rows: uniform ordinals, compact action columns, full party names. */
+.party-history-compact-row{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 39px 49px!important;
+  column-gap:3px!important;
+  align-items:center!important;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  padding:4px 1px!important;
+}
+.history-row-info{
+  display:flex!important;
+  align-items:center!important;
+  flex-wrap:nowrap!important;
+  gap:3px!important;
+  min-width:0!important;
+  width:100%;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+}
+.history-row-info>.history-compact-label,
+.history-row-info>.history-transfer-meta{
+  flex:0 0 auto!important;
+  min-width:0;
+  font-size:11px;
+  font-weight:800;
+  white-space:nowrap;
+}
+.history-row-info .history-transfer-meta{
+  display:flex;
+  align-items:center;
+  gap:2px;
+}
+.history-row-info .history-compact-qty{
+  flex:0 1 auto!important;
+  min-width:0;
+  font-size:12px!important;
+  font-weight:900!important;
+  white-space:nowrap!important;
+}
+.history-row-info .history-other{
+  display:block!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  overflow:visible!important;
+  text-overflow:clip!important;
+  white-space:nowrap!important;
+  font-size:11px!important;
+  line-height:1.1!important;
+}
+.history-row-info .history-other .issue-party-name{
+  display:inline!important;
+  font-size:14px!important;
+  font-weight:900!important;
+  color:#168044!important;
+  white-space:nowrap!important;
+}
+.history-row-info .history-godown-mark{
+  white-space:nowrap!important;
+}
+.history-compact-actions{display:contents!important}
+.history-compact-actions button{
+  width:39px!important;
+  min-width:0!important;
+  height:25px!important;
+  min-height:25px!important;
+  padding:0!important;
+  margin:0!important;
+  justify-self:stretch!important;
+  box-sizing:border-box!important;
+  font-size:8px!important;
+  line-height:1!important;
+  border-radius:5px!important;
+  white-space:nowrap!important;
+}
+.history-compact-actions button.danger{width:49px!important}
+
 </style></head>
 <body>
 <header><h1>Geo Bag Register(WRD,Jorhat)</h1><small>Offline geo-bag work register</small></header>
@@ -499,7 +578,7 @@ function partyHistoryMarkup(reach,work,party,date){
   const id=String(x.id).replace(/[^a-zA-Z0-9_-]/g,"");
   const edit=x.type==="issue"?`openEditIssue('${id}',this)`:`openEditShift('${id}',this,'${x.kind==="Return"?"return":x.kind}')`;
   const del=x.type==="issue"?`deleteIssue('${id}')`:`deleteShift('${id}')`;
-  const label=x.kind==="Return"?"Return":x.kind==="Issue"?`${ordinal(n)} Issue`:ordinal(n);
+  const label=x.kind==="Return"?"Return":ordinal(n);
   const direction=x.kind==="Shift In"?'<span class="issue-direction in">IN</span>':x.kind==="Shift Out"?'<span class="issue-direction out">OUT</span>':'';
   const other=x.kind==="Return"?'<span class="history-other"><span class="history-godown-mark">GODOWN</span></span>':x.other?`<span class="history-other">${x.kind==="Shift In"?"from ":"to "}${issuePartyMarkup(x.other)}</span>`:"";
   const transferMeta=`<span class="history-transfer-meta"><span class="history-compact-label">${label}</span>${direction}<b class="history-compact-qty">${escape(x.qty)} bags</b></span>`;
@@ -513,6 +592,28 @@ window.viewPartyHistory=(reach,work,party,source)=>{
  if(!card){console.warn("Party history panel not found",{reach,work,party});return;}
  const old=card.querySelector(":scope > .party-history");if(old){old.remove();return;}
  const box=document.createElement("div");box.className="party-history";box.innerHTML='<b>History for '+escape(fmtDate($("issueDate")?.value||today()))+'</b>'+partyHistoryMarkup(reach,work,party,$("issueDate")?.value||today());card.appendChild(box);
+ const fitHistoryRows=()=>{
+  box.querySelectorAll(".history-row-info").forEach(info=>{
+   const name=info.querySelector(".history-other .issue-party-name");
+   const qty=info.querySelector(".history-compact-qty");
+   const other=info.querySelector(".history-other");
+   if(!name||!other)return;
+   let nameSize=14,qtySize=12;
+   name.style.fontSize=nameSize+"px";
+   if(qty)qty.style.fontSize=qtySize+"px";
+   while(info.scrollWidth>info.clientWidth && nameSize>8){
+    nameSize-=0.5;name.style.fontSize=nameSize+"px";
+   }
+   while(info.scrollWidth>info.clientWidth && qty && qtySize>9){
+    qtySize-=0.5;qty.style.fontSize=qtySize+"px";
+   }
+   while(info.scrollWidth>info.clientWidth && nameSize>7){
+    nameSize-=0.5;name.style.fontSize=nameSize+"px";
+   }
+  });
+ };
+ if(typeof requestAnimationFrame==="function")requestAnimationFrame(fitHistoryRows);else fitHistoryRows();
+
  requestAnimationFrame(()=>box.scrollIntoView({behavior:"smooth",block:"nearest"}));
 };
 window.openPartyIssueHistory=(reach,work,party,source)=>{
@@ -557,7 +658,6 @@ function renderIssueBalances(){
    <div class="issue-status ${matched?"match-line":"mismatch-line"}">${matched?"✓ MATCHED":"⚠ MISMATCH — CHECK QUANTITY"}</div>
    <div class="issue-actions">
     <button class="party-view-btn" type="button" onclick="viewPartyHistory('${esc(g.reach)}','${esc(g.work)}','${esc(g.party)}',this)">View History</button>
-    <button class="secondary" type="button" onclick="openPartyIssueHistory('${esc(g.reach)}','${esc(g.work)}','${esc(g.party)}',this)">Edit Issue</button>
     <button class="shift-in-btn" type="button" onclick="issueShift(${args},'in',this)">Transfer In</button>
     <button class="shift-out-btn" type="button" onclick="issueShift(${args},'out',this)">Transfer Out</button>
     <button class="return-btn" type="button" onclick="issueReturn(${args},this)">Return</button>
