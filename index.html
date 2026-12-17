@@ -208,7 +208,7 @@ input{padding:9px}
 .issue-action-card .edit-party-combo input{width:100%;min-width:0;padding-right:42px;}
 .issue-action-card .edit-party-combo .ddlist{left:0;right:0;width:100%;max-height:150px;}
 .issue-action-card .issue-action-buttons{grid-template-columns:repeat(2,minmax(0,1fr));}
-.issue-direction{display:inline-flex;align-items:center;justify-content:center;min-width:34px;margin:0 3px;padding:2px 7px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.3px;vertical-align:middle;}
+.issue-direction{display:inline-flex;align-items:center;justify-content:center;min-width:0;margin:0 2px;padding:1px 4px;border-radius:999px;font-size:8px;font-weight:900;letter-spacing:.15px;line-height:1.15;vertical-align:middle;}
 .issue-direction.in{background:#d9f4e2;color:#126b38;border:1px solid #9bd4ae;}
 .issue-direction.out{background:#e1efff;color:#155c9a;border:1px solid #a9c9ef;}
 .issue-direction.return{background:#fff0d2;color:#925300;border:1px solid #edce8c;}
@@ -383,7 +383,7 @@ function partyHistoryMarkup(reach,work,party,date){
   const id=String(x.id).replace(/[^a-zA-Z0-9_-]/g,"");
   const edit=x.type==="issue"?`openEditIssue('${id}',this)`:`openEditShift('${id}',this,'${x.kind==="Return"?"return":x.kind}')`;
   const del=x.type==="issue"?`deleteIssue('${id}')`:`deleteShift('${id}')`;
-  const label=x.kind==="Return"?"Return":`${ordinal(n)} ${x.kind}`;
+  const label=x.kind==="Return"?"Return":x.kind==="Issue"?`${ordinal(n)} Issue`:ordinal(n);
   const direction=x.kind==="Shift In"?'<span class="issue-direction in">IN</span>':x.kind==="Shift Out"?'<span class="issue-direction out">OUT</span>':'';
   const other=x.kind==="Return"?'<span class="history-other"><span class="history-godown-mark">GODOWN</span></span>':x.other?`<span class="history-other">${x.kind==="Shift In"?"from ":"to "}${issuePartyMarkup(x.other)}</span>`:"";
   return `<div class="party-history-compact-row ${x.kind==="Issue"?"history-issue":"history-transfer"}"><span class="history-compact-label">${label}</span>${direction}<b class="history-compact-qty">${escape(x.qty)} bags</b>${other}<span class="history-compact-actions"><button class="secondary" type="button" onclick="${edit}">Edit</button><button class="danger" type="button" onclick="${del}">Delete</button></span></div>`;
