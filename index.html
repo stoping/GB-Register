@@ -1000,7 +1000,7 @@ function workNote(o,exclude){return WORKS.filter(w=>w!==exclude).map(w=>w+" "+(o
 function totalForAll(w){let t=0;for(const r of records)if(r.work===w)t+=r.launch;return t}
 function workStats(list){const o={};WORKS.forEach(w=>o[w]={t:0,n:0});for(const r of list){const x=o[r.work]||(o[r.work]={t:0,n:0});x.t+=r.launch;x.n++}return o}
 function entWord(n){return n+(n===1?" entry":" entries")}
-function renderReachWorkBreakdown(work,reach,allTime){const rows=records.filter(r=>r.work===work&&r.reach===reach&& (allTime||r.date===today())),parties=new Map();rows.forEach(r=>{let p=parties.get(r.boat);if(!p)parties.set(r.boat,p={total:0,trips:[]});p.total+=r.launch;p.trips.push(r)});return [...parties.entries()].sort((a,b)=>byBoat(a[0],b[0])).map(([name,p])=>`<div class="party-row"><div class="party-head"><span>${escape(name)}</span><b>Total: ${p.total}</b></div>${p.trips.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||chKey(a.chainage)-chKey(b.chainage)).map((r,i)=>`<div class="trip-row"><span>${allTime?escape(fmtDate(r.date))+" · ":""}Trip ${i+1} · ${escape(r.chainage||"—")}</span><b>${r.launch}</b></div>`).join("")}</div>`).join("")||`<div>No ${allTime?"cumulative":"today's"} entries for this reach</div>`}
+function renderReachWorkBreakdown(work,reach,allTime){const rows=records.filter(r=>r.work===work&&r.reach===reach&& (allTime||r.date===today())),parties=new Map();rows.forEach(r=>{let p=parties.get(r.boat);if(!p)parties.set(r.boat,p={total:0,trips:[]});p.total+=r.launch;p.trips.push(r)});return [...parties.entries()].sort((a,b)=>byBoat(a[0],b[0])).map(([name,p])=>`<div class="party-row"><div class="party-head"><span>${escape(name)}</span><b>Total: ${p.total}</b></div>${(allTime?p.trips.slice().sort((a,b)=>String(a.date).localeCompare(String(b.date))||chKey(a.chainage)-chKey(b.chainage)):p.trips.slice()).map((r,i)=>`<div class="trip-row"><span>${allTime?escape(fmtDate(r.date))+" · ":""}Trip ${i+1} · ${escape(r.chainage||"—")}</span><b>${r.launch}</b></div>`).join("")}</div>`).join("")||`<div>No ${allTime?"cumulative":"today's"} entries for this reach</div>`}
 function renderReachTodayCards(){const reach=$("reach").value||DEFAULT_REACHES[0],todayList=dayItems(today()).filter(r=>r.reach===reach),todayStats=workStats(todayList),allList=records.filter(r=>r.reach===reach),allStats=workStats(allList);$("todayHeading").textContent="Today's Work — "+reach;$("cumulativeReach").textContent=reach;
  const defs=[['Launching','todayTotal','todayNote','todayLaunchReach','cumLaunch','cumLaunchNote'],['Toe key','todayToe','todayToeNote','todayToeReach','cumToe','cumToeNote'],['Slope pitching','todaySlope','todaySlopeNote','todaySlopeReach','cumSlope','cumSlopeNote']];
  defs.forEach(([w,tid,tnote,tp,cid,cNote])=>{const todayRows=todayList.filter(r=>r.work===w),workRows=allList.filter(r=>r.work===w),days=new Set(workRows.map(r=>r.date));$(tid).textContent=todayStats[w].t;$(tnote).textContent=entWord(todayStats[w].n);$(tp).innerHTML=renderReachWorkBreakdown(w,reach,false)+`<button type="button" class="secondary share-today" data-share-work="${w}" style="width:100%;margin-top:6px">Share to WhatsApp</button>`;$(cid).textContent=allStats[w].t;$(cNote).textContent=reach+" · "+days.size+" days · "+entWord(allStats[w].n)})}
@@ -1343,35 +1343,85 @@ function issueExcelCell(ref,value){
 }
 function issueExcelNumber(ref,value){return '<c r="'+ref+'"><v>'+String(Number(value)||0)+'</v></c>'}
 async function exportIssueXlsx(){
- const selectedDate=$("issueDate")?.value||today();
- const dailyIssues=issueRecords.filter(x=>x.date===selectedDate),dailyShifts=shiftRecords.filter(x=>x.date===selectedDate);
- if(!dailyIssues.length&&!dailyShifts.length){alert("No Geo Bag Issue records for "+fmtDate(selectedDate)+" to export.");return}
  try{
-  const headers=["Date","Reach","Work Type","Party Name","Transaction","Other Party / Godown","Quantity","Same-day Work","Available Balance"];
-  const sorted=dailyIssues.map(x=>({...x,kind:"Issue",other:"",quantity:Number(x.qty)||0})).concat(dailyShifts.map(t=>({date:t.date,reach:t.reach,work:t.work,party:t.kind==="return"?t.from:(t.from+" → "+t.to),kind:t.kind==="return"?"Return to Godown":"Shift",other:t.kind==="return"?"Godown":t.to,quantity:Number(t.qty)||0}))).sort((a,b)=>a.date.localeCompare(b.date)||reachCmp(a.reach,b.reach));
+  const headers=["Record ID","Transfer ID","Date","Reach","Work Type","Party Name","Transaction","Other Party / Godown","Quantity","Same-day Work"];
+  const allRows=[];
+  issueRecords.forEach(x=>allRows.push({
+   id:x.id||"",transferId:"",date:x.date,reach:x.reach,work:normWork(x.work),
+   party:x.party,transaction:"Issue",other:"",qty:Number(x.qty)||0,
+   sameDayWork:Number.isFinite(Number(x.sameDayWork))?Number(x.sameDayWork):""
+  }));
+  shiftRecords.forEach(x=>allRows.push({
+   id:x.id||"",transferId:x.transferId||"",date:x.date,reach:x.reach,work:normWork(x.work),
+   party:x.from,transaction:x.kind==="return"?"Return to Godown":"Shift (Out + In)",
+   other:x.kind==="return"?"Godown":x.to,qty:Number(x.qty)||0,sameDayWork:""
+  }));
+  allRows.sort((a,b)=>String(a.date).localeCompare(String(b.date))||reachCmp(a.reach,b.reach)||String(a.work).localeCompare(String(b.work))||String(a.party).localeCompare(String(b.party)));
+  if(!allRows.length){alert("No Geo Bag Issue records to export.");return}
   const rows=['<row r="1">'+headers.map((h,i)=>issueExcelCell(colName(i)+"1",h)).join("")+'</row>'];
-  sorted.forEach((x,i)=>{const r=i+2,used=records.filter(q=>q.date===x.date&&normReach(q.reach)===normReach(x.reach)&&normWork(q.work)===normWork(x.work)&&String(q.boat||"").trim().toLowerCase()===String(x.party||"").trim().toLowerCase()).reduce((n,q)=>n+(Number(q.launch)||0),0),available=x.kind==="Issue"?partyBalance(x.date,x.reach,x.work,x.party):0;
-   rows.push('<row r="'+r+'">'+issueExcelCell('A'+r,fmtDate(x.date))+issueExcelCell('B'+r,x.reach)+issueExcelCell('C'+r,normWork(x.work))+issueExcelCell('D'+r,x.party)+issueExcelCell('E'+r,x.kind)+issueExcelCell('F'+r,x.other||"")+issueExcelNumber('G'+r,x.quantity)+issueExcelNumber('H'+r,used)+issueExcelNumber('I'+r,available)+'</row>')});
+  allRows.forEach((x,i)=>{
+   const r=i+2;
+   rows.push('<row r="'+r+'">'+
+    issueExcelCell('A'+r,x.id)+issueExcelCell('B'+r,x.transferId)+
+    issueExcelCell('C'+r,x.date)+issueExcelCell('D'+r,x.reach)+
+    issueExcelCell('E'+r,x.work)+issueExcelCell('F'+r,x.party)+
+    issueExcelCell('G'+r,x.transaction)+issueExcelCell('H'+r,x.other)+
+    issueExcelNumber('I'+r,x.qty)+issueExcelCell('J'+r,x.sameDayWork)+'</row>');
+  });
   const xmlHead='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
-  const sheet=xmlHead+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:I'+(sorted.length+1)+'"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>'+rows.join("")+'</sheetData></worksheet>';
+  const sheet=xmlHead+'<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><dimension ref="A1:J'+(allRows.length+1)+'"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetData>'+rows.join("")+'</sheetData></worksheet>';
   const files=[
    {name:"[Content_Types].xml",text:xmlHead+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/></Types>'},
    {name:"_rels/.rels",text:xmlHead+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
-   {name:"xl/workbook.xml",text:xmlHead+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Geo Bag Issue" sheetId="1" r:id="rId1"/></sheets></workbook>'},
+   {name:"xl/workbook.xml",text:xmlHead+'<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Geo Bag Issue Backup" sheetId="1" r:id="rId1"/></sheets></workbook>'},
    {name:"xl/_rels/workbook.xml.rels",text:xmlHead+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/></Relationships>'},
    {name:"xl/worksheets/sheet1.xml",text:sheet}
   ];
-  const u8=await makeZip(files.map(packZipFile)),name="GBissue_"+selectedDate.replace(/-/g,"")+"_"+stamp()+".xlsx";
-  if(window.Android&&Android.saveFile)Android.saveFile(toB64(u8),name,XLSX_MIME);else{const blob=new Blob([u8],{type:XLSX_MIME}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200)}
+  const u8=await makeZip(files.map(packZipFile)),name="GBissue_FULL_BACKUP_"+stamp()+".xlsx";
+  if(window.Android&&Android.saveFile)Android.saveFile(toB64(u8),name,XLSX_MIME);
+  else{const blob=new Blob([u8],{type:XLSX_MIME}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1200)}
  }catch(e){console.error(e);alert("Geo Bag Issue Excel export failed: "+(e.message||e))}
 }
 function issueImportGrid(rows){
  if(!rows||!rows.length)return [];
  const h=rows[0].map(x=>String(x||"").trim().toLowerCase());
- const ix={date:h.findIndex(x=>x.includes("date")),reach:h.findIndex(x=>x.includes("reach")),work:h.findIndex(x=>x.includes("work")),party:h.findIndex(x=>x.includes("party")||x.includes("boat")),qty:h.findIndex(x=>/bags? issued|issued|quantity|qty/.test(x)),transaction:h.findIndex(x=>x.includes("transaction")),other:h.findIndex(x=>x.includes("other party")),sameDayWork:h.findIndex(x=>x.includes("same-day work")||x.includes("same day work"))};
+ const ix={
+  id:h.findIndex(x=>x==="record id"||x==="id"),
+  transferId:h.findIndex(x=>x.includes("transfer id")),
+  date:h.findIndex(x=>x.includes("date")),
+  reach:h.findIndex(x=>x.includes("reach")),
+  work:h.findIndex(x=>x.includes("work")),
+  party:h.findIndex(x=>x.includes("party")||x.includes("boat")),
+  qty:h.findIndex(x=>/bags? issued|issued|quantity|qty/.test(x)),
+  transaction:h.findIndex(x=>x.includes("transaction")),
+  other:h.findIndex(x=>x.includes("other party")),
+  sameDayWork:h.findIndex(x=>x.includes("same-day work")||x.includes("same day work"))
+ };
  if(ix.date<0||ix.reach<0||ix.work<0||ix.party<0||ix.qty<0)return [];
- const out=[];for(let i=1;i<rows.length;i++){const r=rows[i]||[];let d=String(r[ix.date]??"").trim();if(/^\d{5}(\.\d+)?$/.test(d)){const dt=new Date(Math.round((Number(d)-25569)*864e5));d=dt.getUTCFullYear()+"-"+String(dt.getUTCMonth()+1).padStart(2,"0")+"-"+String(dt.getUTCDate()).padStart(2,"0")}else d=parseDate(d);
-  const reach=normReach(r[ix.reach]),work=normWork(r[ix.work]),party=String(r[ix.party]??"").trim(),qty=num(r[ix.qty]);if(!d||!reach||!party||qty<=0)continue;const tr=ix.transaction>=0?String(r[ix.transaction]||"").trim().toLowerCase():"";if(tr.includes("return")&&ix.other>=0){out.push({kind:"return",date:d,reach,work,from:party.split(" → ")[0]||party,to:"Godown",qty});}else if(tr.includes("shift")&&ix.other>=0){const other=String(r[ix.other]||"").trim();const parts=party.split(" → ");if(other)out.push({kind:"shift",date:d,reach,work,from:parts[0]||party,to:other,qty});}else out.push({kind:"issue",date:d,reach,work,party,qty,...(ix.sameDayWork>=0?{sameDayWork:Math.max(0,num(r[ix.sameDayWork]))}:{})});}
+ const out=[];
+ for(let i=1;i<rows.length;i++){
+  const r=rows[i]||[];
+  let d=String(r[ix.date]??"").trim();
+  if(/^\d{5}(\.\d+)?$/.test(d)){
+   const dt=new Date(Math.round((Number(d)-25569)*864e5));
+   d=dt.getUTCFullYear()+"-"+String(dt.getUTCMonth()+1).padStart(2,"0")+"-"+String(dt.getUTCDate()).padStart(2,"0");
+  }else d=parseDate(d);
+  const reach=normReach(r[ix.reach]),work=normWork(r[ix.work]),party=String(r[ix.party]??"").trim(),qty=num(r[ix.qty]);
+  if(!d||!reach||!party||qty<=0)continue;
+  const tr=ix.transaction>=0?String(r[ix.transaction]||"").trim().toLowerCase():"";
+  const id=ix.id>=0?String(r[ix.id]||"").trim():"";
+  const transferId=ix.transferId>=0?String(r[ix.transferId]||"").trim():"";
+  if(tr.includes("return")){
+   out.push({id,kind:"return",date:d,reach,work,from:party.split(" → ")[0]||party,to:"Godown",qty});
+  }else if(tr.includes("shift")){
+   const other=ix.other>=0?String(r[ix.other]||"").trim():"";
+   const parts=party.split(" → ");
+   if(other)out.push({id,transferId,kind:"shift",date:d,reach,work,from:parts[0]||party,to:other,qty});
+  }else{
+   const sameDay=ix.sameDayWork>=0?String(r[ix.sameDayWork]??"").trim():"";
+   out.push({id,kind:"issue",date:d,reach,work,party,qty,...(sameDay!==""?{sameDayWork:Math.max(0,num(sameDay))}:{})});
+  }
+ }
  return out;
 }
 $("importIssues").addEventListener("click",()=>$("importIssueFile").click());
@@ -1379,10 +1429,40 @@ $("importIssueFile").addEventListener("change",async e=>{const file=e.target.fil
  try{if(!/\.xlsx$/i.test(file.name)){alert("Please select an .xlsx Issue Excel file.");return}if(typeof DecompressionStream==="undefined"){alert("This phone cannot read Excel files here. Please use a recent Android browser or app version.");return}
   const sheets=gridsFromXlsx(await unzipFiles(await readAs(file,"buf")));let incoming=[];for(const sh of sheets){const part=issueImportGrid(sh.rows);incoming.push(...part)}
   if(!incoming.length){alert("No valid Issue rows found. Required columns: Issue Date, Reach, Work Type, Party Name, Bags Issued.");return}
-  const pool=new Set();issueRecords.forEach(x=>pool.add(["issue",x.date,normReach(x.reach),normWork(x.work),String(x.party).trim().toLowerCase(),Number(x.qty)].join("|")));shiftRecords.forEach(x=>pool.add([x.kind,x.date,normReach(x.reach),normWork(x.work),String(x.from).trim().toLowerCase(),String(x.to).trim().toLowerCase(),Number(x.qty)].join("|")));
-  const fresh=[],enrichments=[];incoming.forEach(x=>{const k=x.kind==="issue"?["issue",x.date,x.reach,x.work,x.party.toLowerCase(),x.qty].join("|"):[x.kind,x.date,x.reach,x.work,x.from.toLowerCase(),x.to.toLowerCase(),x.qty].join("|");if(!pool.has(k)){fresh.push(x);pool.add(k)}else if(x.kind==="issue"&&Number.isFinite(Number(x.sameDayWork))){const old=issueRecords.find(q=>["issue",q.date,normReach(q.reach),normWork(q.work),String(q.party||"").trim().toLowerCase(),Number(q.qty)].join("|")===k);if(old&&Number(old.sameDayWork)!==Math.max(0,Number(x.sameDayWork)||0)&&!enrichments.some(v=>v.old===old)){enrichments.push({old,value:Math.max(0,Number(x.sameDayWork)||0)});}}});
-  if(!fresh.length&&!enrichments.length){alert("All "+incoming.length+" Issue rows are already imported. No duplicate records added.");return}
-  if(confirm("Import "+fresh.length+" new Issue / Shift / Return records and refresh imported work quantities on "+enrichments.length+" existing Issue records?")){enrichments.forEach(v=>v.old.sameDayWork=v.value);fresh.forEach(x=>{if(x.kind==="issue"){const {kind,...v}=x;issueRecords.push({...v,id:newId()})}else shiftRecords.push({...x,id:newId()})});saveIssues();renderIssueBalances();alert("Import complete. New records: "+fresh.length+". Existing records updated with same-day work: "+enrichments.length+".")}
+  const issueIds=new Set(issueRecords.map(x=>String(x.id||"")).filter(Boolean));
+  const shiftIds=new Set(shiftRecords.map(x=>String(x.id||"")).filter(Boolean));
+  const pool=new Set();
+  issueRecords.forEach(x=>pool.add(["issue",x.date,normReach(x.reach),normWork(x.work),String(x.party||"").trim().toLowerCase(),Number(x.qty)].join("|")));
+  shiftRecords.forEach(x=>pool.add([x.kind,x.date,normReach(x.reach),normWork(x.work),String(x.from||"").trim().toLowerCase(),String(x.to||"").trim().toLowerCase(),Number(x.qty)].join("|")));
+  const fresh=[],enrichments=[];
+  incoming.forEach(x=>{
+   const isIssue=x.kind==="issue",id=String(x.id||"");
+   if(id&&(isIssue?issueIds:shiftIds).has(id))return;
+   const k=isIssue
+    ?["issue",x.date,normReach(x.reach),normWork(x.work),String(x.party||"").trim().toLowerCase(),Number(x.qty)].join("|")
+    :[x.kind,x.date,normReach(x.reach),normWork(x.work),String(x.from||"").trim().toLowerCase(),String(x.to||"").trim().toLowerCase(),Number(x.qty)].join("|");
+   if(!id&&pool.has(k))return;
+   fresh.push(x);pool.add(k);if(id)(isIssue?issueIds:shiftIds).add(id);
+   if(isIssue&&Number.isFinite(Number(x.sameDayWork))){
+    const old=issueRecords.find(q=>["issue",q.date,normReach(q.reach),normWork(q.work),String(q.party||"").trim().toLowerCase(),Number(q.qty)].join("|")===k);
+    if(old&&Number(old.sameDayWork)!==Math.max(0,Number(x.sameDayWork)||0)&&!enrichments.some(v=>v.old===old))enrichments.push({old,value:Math.max(0,Number(x.sameDayWork)||0)});
+   }
+  });
+  if(!fresh.length&&!enrichments.length){alert("All "+incoming.length+" Issue / Shift / Return records are already imported. No duplicates added.");return}
+  if(confirm("Import "+fresh.length+" complete Issue / Shift In-Out / Return records across all dates and update "+enrichments.length+" existing work quantities?")){
+   enrichments.forEach(v=>v.old.sameDayWork=v.value);
+   fresh.forEach(x=>{
+    if(x.kind==="issue"){
+     const {kind,...v}=x;const keepId=v.id&&!issueRecords.some(q=>String(q.id||"")===String(v.id));issueRecords.push({...v,id:keepId?v.id:newId()});
+    }else{
+     const keepId=x.id&&!shiftRecords.some(q=>String(q.id||"")===String(x.id));const v={...x,id:keepId?x.id:newId()};
+     if(v.kind==="shift"&&!v.transferId)v.transferId=v.id;
+     shiftRecords.push(v);shiftIds.add(String(v.id||""));
+    }
+   });
+   saveIssues();renderIssueBalances();
+   alert("Import complete. Restored "+fresh.length+" records across all original dates, including Issues, Shift In/Out links and Returns. Existing records updated: "+enrichments.length+".");
+  }
  }catch(err){console.error(err);alert("Could not read this Issue Excel file: "+(err.message||err))}finally{busyOff()}
 });
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,"0");return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+"_"+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds())}
