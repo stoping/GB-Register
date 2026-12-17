@@ -257,6 +257,65 @@ input{padding:9px}
 .history-compact-actions button{padding:3px 6px!important;font-size:9px!important;min-height:25px;border-radius:5px!important}
 .history-godown-mark{display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;border-radius:999px;background:#dce9ff;border:1px solid #a9c4ed;color:#123f78;font-size:9px;font-weight:900;letter-spacing:.25px;vertical-align:middle;white-space:nowrap}
 
+
+/* Issue history: larger party names while keeping each transaction horizontal. */
+.party-history-compact-row{
+  display:flex;
+  align-items:center;
+  flex-wrap:nowrap;
+  gap:4px;
+  min-width:0;
+  width:100%;
+  box-sizing:border-box;
+}
+.history-transfer-meta{
+  flex:0 0 auto;
+  gap:3px;
+}
+.history-transfer-meta .history-compact-label{
+  font-size:11px;
+  font-weight:800;
+}
+.history-transfer-meta .history-compact-qty{
+  font-size:12px;
+  font-weight:900;
+}
+.history-compact-qty{
+  font-size:13px;
+  font-weight:900;
+  white-space:nowrap;
+}
+.history-other{
+  flex:1 1 auto;
+  min-width:0;
+  font-size:12px;
+  font-weight:600;
+  color:#40564a;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.history-other .issue-party-name{
+  display:inline;
+  font-size:13px;
+  line-height:1.15;
+  font-weight:900;
+  color:#168044;
+  white-space:nowrap;
+}
+.history-compact-actions{
+  flex:0 0 auto;
+  gap:3px;
+  margin-left:2px;
+}
+.history-compact-actions button{
+  padding:3px 5px!important;
+  font-size:9px!important;
+}
+.history-godown-mark{
+  font-size:10px;
+}
+
 </style></head>
 <body>
 <header><h1>Geo Bag Register(WRD,Jorhat)</h1><small>Offline geo-bag work register</small></header>
