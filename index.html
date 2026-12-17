@@ -255,6 +255,7 @@ input{padding:9px}
 .history-other{min-width:0;flex:1 1 auto;font-size:10px;color:#53645a;overflow-wrap:anywhere}
 .history-compact-actions{display:flex;gap:3px;flex:0 0 auto;margin-left:auto}
 .history-compact-actions button{padding:3px 6px!important;font-size:9px!important;min-height:25px;border-radius:5px!important}
+.history-godown-mark{display:inline-flex;align-items:center;justify-content:center;padding:2px 6px;border-radius:999px;background:#dce9ff;border:1px solid #a9c4ed;color:#123f78;font-size:9px;font-weight:900;letter-spacing:.25px;vertical-align:middle;white-space:nowrap}
 
 </style></head>
 <body>
@@ -378,7 +379,15 @@ function partyHistoryMarkup(reach,work,party,date){
  const issueRows=rows.split('<!--never-->');
  return `<div class="history-party-heading">${issuePartyMarkup(party)}<span>${escape(reach)} · ${escape(work)}</span></div><div class="history-group-title">Issues</div>${items.filter(x=>x.kind==="Issue").map((x,i)=>historyRow(x,i+1)).join("")}${transfers?`<div class="history-group-title">Transfers and Returns</div>${items.filter(x=>x.kind!=="Issue").map(x=>historyRow(x,countsForKind(items,x))).join("")}`:""}`;
  function countsForKind(all,x){return all.filter(y=>y.kind===x.kind).indexOf(x)+1}
- function historyRow(x,n){const id=String(x.id).replace(/[^a-zA-Z0-9_-]/g,"");const edit=x.type==="issue"?`openEditIssue('${id}',this)`:`openEditShift('${id}',this,'${x.kind==="Return"?"return":x.kind}')`,del=x.type==="issue"?`deleteIssue('${id}')`:`deleteShift('${id}')`;const label=x.kind==="Return"?"Return":x.kind;const other=x.other?`<span class="history-other">${x.kind==="Shift In"?"from ":x.kind==="Shift Out"?"to ":"· "}${issuePartyMarkup(x.other)}</span>`:"";return `<div class="party-history-compact-row ${x.kind==="Issue"?"history-issue":"history-transfer"}"><span class="history-compact-label">${ordinal(n)} ${label}</span><b class="history-compact-qty">${escape(x.qty)} bags</b>${other}<span class="history-compact-actions"><button class="secondary" type="button" onclick="${edit}">Edit</button><button class="danger" type="button" onclick="${del}">Delete</button></span></div>`}
+ function historyRow(x,n){
+  const id=String(x.id).replace(/[^a-zA-Z0-9_-]/g,"");
+  const edit=x.type==="issue"?`openEditIssue('${id}',this)`:`openEditShift('${id}',this,'${x.kind==="Return"?"return":x.kind}')`;
+  const del=x.type==="issue"?`deleteIssue('${id}')`:`deleteShift('${id}')`;
+  const label=x.kind==="Return"?"Return":`${ordinal(n)} ${x.kind}`;
+  const direction=x.kind==="Shift In"?'<span class="issue-direction in">IN</span>':x.kind==="Shift Out"?'<span class="issue-direction out">OUT</span>':'';
+  const other=x.kind==="Return"?'<span class="history-other"><span class="history-godown-mark">GODOWN</span></span>':x.other?`<span class="history-other">${x.kind==="Shift In"?"from ":"to "}${issuePartyMarkup(x.other)}</span>`:"";
+  return `<div class="party-history-compact-row ${x.kind==="Issue"?"history-issue":"history-transfer"}"><span class="history-compact-label">${label}</span>${direction}<b class="history-compact-qty">${escape(x.qty)} bags</b>${other}<span class="history-compact-actions"><button class="secondary" type="button" onclick="${edit}">Edit</button><button class="danger" type="button" onclick="${del}">Delete</button></span></div>`;
+ }
 }
 window.viewPartyHistory=(reach,work,party,source)=>{
  const key=String(party||"").trim().toLowerCase();
