@@ -601,6 +601,10 @@ input{padding:9px}
    <div class="field wide"><button class="primary" type="submit">Save Bag Issue</button></div>
   </form>
   <div id="issueBalances"></div>
+  <section class="daily-issue-summary" id="dailyIssueSummary">
+   <h2>Today's Issue Summary</h2>
+   <div id="dailyIssueDays"><div class="daily-issue-empty">No issue records for today.</div></div>
+  </section>
   <div id="issueActionModal" class="issue-action-modal" hidden>
    <form id="issueActionForm" class="issue-action-card" novalidate>
     <div class="issue-action-head"><strong id="issueActionTitle">Shift</strong><button type="button" id="issueActionClose" aria-label="Close">✕</button></div>
@@ -618,10 +622,6 @@ input{padding:9px}
   </div>
   <div class="actions"><button type="button" class="secondary" id="importIssues">Import Issue Excel (.xlsx)</button><input type="file" id="importIssueFile" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden><button type="button" class="secondary" id="exportIssues">Export Geo Bag Issue (Excel)</button></div>
  </div>
-</section>
-<section class="daily-issue-summary" id="dailyIssueSummary">
- <h2>Daily Issue Summary</h2>
- <div id="dailyIssueDays"><div class="daily-issue-empty">No issue records yet.</div></div>
 </section>
 <div class="acc"><button class="acchead" id="hdDaily" type="button"><span>Daily Totals</span><span id="arrowDaily">▶</span></button>
 <div class="accbody" id="bodyDaily" hidden>
@@ -726,28 +726,26 @@ window.openPartyIssueHistory=(reach,work,party,source)=>{
  requestAnimationFrame(()=>{box.scrollIntoView({behavior:"smooth",block:"nearest"});first.scrollIntoView({behavior:"smooth",block:"nearest"});});
 };
 
-let dailyIssueOpenDate=null;
+let dailyIssueExpanded=false;
 function renderDailyIssueSummary(){
  const host=$("dailyIssueDays");if(!host)return;
- const byDate=new Map();
- const ensureDay=date=>{let d=byDate.get(date);if(!d){d={date,issued:0,shiftIn:0,shiftOut:0,returned:0,parties:new Map()};byDate.set(date,d);}return d;};
- const ensureParty=(date,reach,work,party)=>{
-  const d=ensureDay(date),nr=normReach(reach),nw=normWork(work),name=String(party||"").trim(),key=[nr,nw,name.toLowerCase()].join("||");
-  let g=d.parties.get(key);if(!g){g={reach:nr,work:nw,party:name,issued:0,shiftIn:0,shiftOut:0,returned:0};d.parties.set(key,g);}return {d,g};
+ // The slide-window summary is deliberately limited to the active issue date.
+ // Older dates remain available through the existing View History feature.
+ const date=$("issueDate")?.value||today();
+ const d={date,issued:0,shiftIn:0,shiftOut:0,returned:0,parties:new Map()};
+ const ensureParty=(reach,work,party)=>{
+  const nr=normReach(reach),nw=normWork(work),name=String(party||"").trim(),key=[nr,nw,name.toLowerCase()].join("||");
+  let g=d.parties.get(key);if(!g){g={reach:nr,work:nw,party:name,issued:0,shiftIn:0,shiftOut:0,returned:0};d.parties.set(key,g);}return g;
  };
- issueRecords.forEach(x=>{if(!x.date)return;const {d,g}=ensureParty(x.date,x.reach,x.work,x.party);const q=Number(x.qty)||0;d.issued+=q;g.issued+=q;});
- shiftRecords.forEach(t=>{if(!t.date)return;const q=Number(t.qty)||0,{d,g}=ensureParty(t.date,t.reach,t.work,t.from);if(t.kind==="return"){d.returned+=q;g.returned+=q;}else{d.shiftOut+=q;g.shiftOut+=q;const to=ensureParty(t.date,t.reach,t.work,t.to);to.d.shiftIn+=q;to.g.shiftIn+=q;}});
- const dates=[...byDate.keys()].sort((a,b)=>b.localeCompare(a));
- if(!dates.length){dailyIssueOpenDate=null;host.innerHTML='<div class="daily-issue-empty">No issue records yet.</div>';return;}
- if(dailyIssueOpenDate&&!byDate.has(dailyIssueOpenDate))dailyIssueOpenDate=null;
- host.innerHTML=dates.map(date=>{
-  const d=byDate.get(date),balance=d.issued+d.shiftIn-d.shiftOut-d.returned,open=dailyIssueOpenDate===date;
-  const parties=[...d.parties.values()].sort((a,b)=>reachCmp(a.reach,b.reach)||WORKS.indexOf(a.work)-WORKS.indexOf(b.work)||byBoat(a.party,b.party));
-  const detail=parties.map(g=>{const net=g.issued+g.shiftIn-g.shiftOut-g.returned;return `<div class="daily-issue-party"><div class="daily-issue-party-name">${escape(g.party||"—")}</div><div class="daily-issue-party-meta">${escape(g.reach)} · ${escape(g.work)}</div><div class="daily-issue-values"><span>Issue <b>${g.issued}</b></span><span>In <b>${g.shiftIn}</b></span><span>Out <b>${g.shiftOut}</b></span><span>Return <b>${g.returned}</b></span><span>Balance <b>${net}</b></span></div></div>`;}).join("");
-  return `<div class="daily-issue-day"><button type="button" class="daily-issue-head" data-issue-date="${escape(date)}" aria-expanded="${open}"><span class="daily-issue-head-main"><span class="daily-issue-date">${escape(fmtDate(date))}</span><span class="daily-issue-totals">Issue ${d.issued} · In ${d.shiftIn} · Out ${d.shiftOut} · Return ${d.returned}</span></span><span class="daily-issue-balance">Balance ${balance} ${open?"−":"＋"}</span></button>${open?`<div class="daily-issue-detail">${detail||'<div class="daily-issue-empty">No party details.</div>'}</div>`:""}</div>`;
- }).join("");
+ issueRecords.forEach(x=>{if(x.date!==date)return;const g=ensureParty(x.reach,x.work,x.party),q=Number(x.qty)||0;d.issued+=q;g.issued+=q;});
+ shiftRecords.forEach(t=>{if(t.date!==date)return;const q=Number(t.qty)||0,from=ensureParty(t.reach,t.work,t.from);if(t.kind==="return"){d.returned+=q;from.returned+=q;}else{d.shiftOut+=q;from.shiftOut+=q;const to=ensureParty(t.reach,t.work,t.to);to.shiftIn+=q;d.shiftIn+=q;}});
+ const balance=d.issued+d.shiftIn-d.shiftOut-d.returned;
+ const parties=[...d.parties.values()].sort((a,b)=>reachCmp(a.reach,b.reach)||WORKS.indexOf(a.work)-WORKS.indexOf(b.work)||byBoat(a.party,b.party));
+ const detail=parties.map(g=>{const net=g.issued+g.shiftIn-g.shiftOut-g.returned;return `<div class="daily-issue-party"><div class="daily-issue-party-name">${escape(g.party||"—")}</div><div class="daily-issue-party-meta">${escape(g.reach)} · ${escape(g.work)}</div><div class="daily-issue-values"><span>Issue <b>${g.issued}</b></span><span>In <b>${g.shiftIn}</b></span><span>Out <b>${g.shiftOut}</b></span><span>Return <b>${g.returned}</b></span><span>Balance <b>${net}</b></span></div></div>`;}).join("");
+ const hasRecords=parties.length>0;
+ host.innerHTML=`<div class="daily-issue-day"><button type="button" class="daily-issue-head" data-issue-today="1" aria-expanded="${dailyIssueExpanded}"><span class="daily-issue-head-main"><span class="daily-issue-date">${escape(fmtDate(date))}</span><span class="daily-issue-totals">Issue ${d.issued} · In ${d.shiftIn} · Out ${d.shiftOut} · Return ${d.returned}</span></span><span class="daily-issue-balance">Balance ${balance} ${dailyIssueExpanded?"−":"＋"}</span></button>${dailyIssueExpanded?`<div class="daily-issue-detail">${hasRecords?detail:'<div class="daily-issue-empty">No issue records for today.</div>'}</div>`:""}</div>`;
 }
-$("dailyIssueDays")?.addEventListener("click",e=>{const btn=e.target.closest("[data-issue-date]");if(!btn)return;const date=btn.dataset.issueDate;dailyIssueOpenDate=dailyIssueOpenDate===date?null:date;renderDailyIssueSummary();});
+$("dailyIssueDays")?.addEventListener("click",e=>{if(!e.target.closest("[data-issue-today]"))return;dailyIssueExpanded=!dailyIssueExpanded;renderDailyIssueSummary();});
 function renderIssueBalances(){
  renderDailyIssueSummary();
  const host=$("issueBalances");if(!host)return;
