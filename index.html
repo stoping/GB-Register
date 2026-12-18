@@ -591,6 +591,10 @@ input{padding:9px}
  <button type="button" class="issue-toggle" id="issueToggle" aria-expanded="false">＋ Geo Bag Issue (Optional)</button>
  <div id="issuePanel" hidden>
   <div class="issue-panel-head"><strong>Geo Bag Issue</strong><button type="button" class="issue-panel-close" id="issueClose" aria-label="Close Geo Bag Issue">✕ Close</button></div>
+  <section class="daily-issue-summary" id="dailyIssueSummary">
+   <h2>Today's Issue Summary</h2>
+   <div id="dailyIssueDays"><div class="daily-issue-empty">No issue records for today.</div></div>
+  </section>
   <p class="note">Record bags issued to a party. Shift In and Shift Out are linked automatically; Return sends bags back to Godown. <b>Daily-only balance:</b> Issue, Shift In, Shift Out, Return and actual work are matched only for the same date. Nothing carries forward to another day.</p>
   <form id="issueForm" class="issue-form" novalidate>
    <div class="field"><label for="issueDate">Issue Date *</label><input id="issueDate" type="date" required></div>
@@ -601,10 +605,6 @@ input{padding:9px}
    <div class="field wide"><button class="primary" type="submit">Save Bag Issue</button></div>
   </form>
   <div id="issueBalances"></div>
-  <section class="daily-issue-summary" id="dailyIssueSummary">
-   <h2>Today's Issue Summary</h2>
-   <div id="dailyIssueDays"><div class="daily-issue-empty">No issue records for today.</div></div>
-  </section>
   <div id="issueActionModal" class="issue-action-modal" hidden>
    <form id="issueActionForm" class="issue-action-card" novalidate>
     <div class="issue-action-head"><strong id="issueActionTitle">Shift</strong><button type="button" id="issueActionClose" aria-label="Close">✕</button></div>
