@@ -750,10 +750,12 @@ $("dailyIssueDays")?.addEventListener("click",e=>{if(!e.target.closest("[data-is
 // expanded summary does not create an outside click, so its details stay open.
 document.addEventListener("click",e=>{
  const summary=$("dailyIssueSummary");
- if(!dailyIssueExpanded||!summary||summary.contains(e.target))return;
+ // Run in capture phase, before the summary button redraws its own contents.
+ // This ensures the opening tap is still recognised as an inside-summary tap.
+ if(!dailyIssueExpanded||!summary||e.composedPath().includes(summary)||summary.contains(e.target))return;
  dailyIssueExpanded=false;
  renderDailyIssueSummary();
-});
+},true);
 function renderIssueBalances(){
  renderDailyIssueSummary();
  const host=$("issueBalances");if(!host)return;
