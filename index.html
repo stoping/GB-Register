@@ -746,6 +746,14 @@ function renderDailyIssueSummary(){
  host.innerHTML=`<div class="daily-issue-day"><button type="button" class="daily-issue-head" data-issue-today="1" aria-expanded="${dailyIssueExpanded}"><span class="daily-issue-head-main"><span class="daily-issue-date">${escape(fmtDate(date))}</span><span class="daily-issue-totals">Issue ${d.issued} · In ${d.shiftIn} · Out ${d.shiftOut} · Return ${d.returned}</span></span><span class="daily-issue-balance">Balance ${balance} ${dailyIssueExpanded?"−":"＋"}</span></button>${dailyIssueExpanded?`<div class="daily-issue-detail">${hasRecords?detail:'<div class="daily-issue-empty">No issue records for today.</div>'}</div>`:""}</div>`;
 }
 $("dailyIssueDays")?.addEventListener("click",e=>{if(!e.target.closest("[data-issue-today]"))return;dailyIssueExpanded=!dailyIssueExpanded;renderDailyIssueSummary();});
+// Collapse only after a click outside the summary. A scroll gesture inside the
+// expanded summary does not create an outside click, so its details stay open.
+document.addEventListener("click",e=>{
+ const summary=$("dailyIssueSummary");
+ if(!dailyIssueExpanded||!summary||summary.contains(e.target))return;
+ dailyIssueExpanded=false;
+ renderDailyIssueSummary();
+});
 function renderIssueBalances(){
  renderDailyIssueSummary();
  const host=$("issueBalances");if(!host)return;
@@ -1218,7 +1226,7 @@ $("issuePartyList").addEventListener("click",e=>{const row=e.target.closest(".dd
 
 
 function fillIssueReach(){const el=$("issueReach");if(!el)return;const cur=el.value||$("reach").value||DEFAULT_REACHES[0];el.innerHTML=allReaches().map(r=>`<option value="${escape(r)}">${escape(r)}</option>`).join("");el.value=allReaches().includes(cur)?cur:DEFAULT_REACHES[0]}
-function setIssuePanel(open){const panel=$("issuePanel");if(open){panel.hidden=false;requestAnimationFrame(()=>panel.classList.add("is-open"));fillIssueReach();$("issueDate").value=today();$("issueWork").value=$("work").value||"Launching";$("issueParty").value=$("boat").value||"";renderIssueBalances()}else{panel.classList.remove("is-open");setTimeout(()=>{if(!panel.classList.contains("is-open"))panel.hidden=true},340)}$("issueToggle").setAttribute("aria-expanded",String(open));$("issueToggle").textContent=open?"− Close Geo Bag Issue":"＋ Geo Bag Issue (Optional)"}
+function setIssuePanel(open){const panel=$("issuePanel");if(open){dailyIssueExpanded=false;panel.hidden=false;requestAnimationFrame(()=>panel.classList.add("is-open"));fillIssueReach();$("issueDate").value=today();$("issueWork").value=$("work").value||"Launching";$("issueParty").value=$("boat").value||"";renderIssueBalances()}else{dailyIssueExpanded=false;renderDailyIssueSummary();panel.classList.remove("is-open");setTimeout(()=>{if(!panel.classList.contains("is-open"))panel.hidden=true},340)}$("issueToggle").setAttribute("aria-expanded",String(open));$("issueToggle").textContent=open?"− Close Geo Bag Issue":"＋ Geo Bag Issue (Optional)"}
 $("issueToggle").addEventListener("click",()=>setIssuePanel($("issuePanel").hidden));$("issueClose").addEventListener("click",()=>setIssuePanel(false));
 // Reliable horizontal touch gestures: right swipe on main app opens issue panel; left swipe on panel closes it.
 (()=>{
