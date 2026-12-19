@@ -546,6 +546,10 @@ input{padding:9px}
 .daily-issue-party-meta{font-size:10px;color:#53665a;margin:1px 0 3px}
 .daily-issue-values{display:flex;flex-wrap:wrap;gap:4px 9px;font-size:10px;color:#273b30}
 .daily-issue-values b{color:#000!important;font-size:11px;font-weight:900}
+.daily-issue-difference{font-weight:900!important;font-size:11px!important}
+.daily-issue-difference.positive{color:#000!important}
+.daily-issue-difference.negative{color:#dc2626!important}
+.daily-issue-difference.match{color:#168044!important}
 .daily-issue-empty{padding:7px;color:#687a72;font-size:11px}
 @media(max-width:600px){.daily-issue-summary{padding:6px;margin:6px 0 8px}.daily-issue-head{padding:7px 8px}.daily-issue-date{font-size:11px}.daily-issue-totals{font-size:9px}.daily-issue-party-name{font-size:12px}}
 </style></head>
@@ -741,7 +745,7 @@ function renderDailyIssueSummary(){
  shiftRecords.forEach(t=>{if(t.date!==date)return;const q=Number(t.qty)||0,from=ensureParty(t.reach,t.work,t.from);if(t.kind==="return"){d.returned+=q;from.returned+=q;}else{d.shiftOut+=q;from.shiftOut+=q;const to=ensureParty(t.reach,t.work,t.to);to.shiftIn+=q;d.shiftIn+=q;}});
  const balance=d.issued+d.shiftIn-d.shiftOut-d.returned;
  const parties=[...d.parties.values()].sort((a,b)=>reachCmp(a.reach,b.reach)||WORKS.indexOf(a.work)-WORKS.indexOf(b.work)||byBoat(a.party,b.party));
- const detail=parties.map(g=>{const net=g.issued+g.shiftIn-g.shiftOut-g.returned;return `<div class="daily-issue-party"><div class="daily-issue-party-name">${escape(g.party||"—")}</div><div class="daily-issue-party-meta">${escape(g.reach)} · ${escape(g.work)}</div><div class="daily-issue-values"><span>Issue <b>${g.issued}</b></span><span>In <b>${g.shiftIn}</b></span><span>Out <b>${g.shiftOut}</b></span><span>Return <b>${g.returned}</b></span><span>Balance <b>${net}</b></span></div></div>`;}).join("");
+ const detail=parties.map(g=>{const net=g.issued+g.shiftIn-g.shiftOut-g.returned;const actual=records.filter(r=>r.date===date&&normReach(r.reach)===g.reach&&normWork(r.work)===g.work&&String(r.boat||"").trim().toLowerCase()===String(g.party||"").trim().toLowerCase()).reduce((sum,r)=>sum+(Number(r.launch)||0),0);const difference=net-actual;const diffClass=difference>0?"positive":difference<0?"negative":"match";return `<div class="daily-issue-party"><div class="daily-issue-party-name">${escape(g.party||"—")}</div><div class="daily-issue-party-meta">${escape(g.reach)} · ${escape(g.work)}</div><div class="daily-issue-values"><span>Issue <b>${g.issued}</b></span><span>In <b>${g.shiftIn}</b></span><span>Out <b>${g.shiftOut}</b></span><span>Return <b>${g.returned}</b></span><span>Balance <b>${net}</b></span><span>Actual Work <b>${actual}</b></span><span>Difference <b class="daily-issue-difference ${diffClass}">${difference>0?"+":""}${difference}</b></span></div></div>`;}).join("");
  const hasRecords=parties.length>0;
  host.innerHTML=`<div class="daily-issue-day"><button type="button" class="daily-issue-head" data-issue-today="1" aria-expanded="${dailyIssueExpanded}"><span class="daily-issue-head-main"><span class="daily-issue-date">${escape(fmtDate(date))}</span><span class="daily-issue-totals">Issue ${d.issued} · In ${d.shiftIn} · Out ${d.shiftOut} · Return ${d.returned}</span></span><span class="daily-issue-balance">Balance ${balance} ${dailyIssueExpanded?"−":"＋"}</span></button>${dailyIssueExpanded?`<div class="daily-issue-detail">${hasRecords?detail:'<div class="daily-issue-empty">No issue records for today.</div>'}</div>`:""}</div>`;
 }
