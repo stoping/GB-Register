@@ -1767,7 +1767,20 @@ if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.
 })();
 
 init();
-</script></body></html>
+
+
+</script>
+<style>
+/* View History only: make the other party in IN/OUT rows easier to see.
+   Bottom Transfer and Return transaction rows are intentionally untouched. */
+.party-history .party-history-compact-row.history-transfer .history-row-info .history-other .issue-party-name{
+  font-size:12px!important;
+  font-weight:800!important;
+  color:#126b3b!important;
+  line-height:1.2!important;
+}
+</style>
+</body></html>
 
 <style>
 .history-other .issue-party-name,.history-row-info .history-other .issue-party-name{font-weight:900!important;color:#168044!important}
