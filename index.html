@@ -590,7 +590,7 @@ input{padding:9px}
 <div class="field" id="boatField"><label for="boat">Party Name *</label><div class="combo"><input id="boat" required placeholder="e.g. Bindaban" autocomplete="off"><button type="button" class="dd" id="boatDD" aria-label="Previous party names">▼</button><div class="ddlist" id="boatList" hidden></div></div></div>
 <div class="field"><label for="launch">Quantity (Nos) *</label><input id="launch" type="number" inputmode="numeric" min="0" step="1" required placeholder="0"></div>
 <div class="field" id="chainageField"><label for="chainage">Chainage *</label><div class="combo"><input id="chainage" required placeholder="e.g. 30+60" autocomplete="off"><button type="button" class="dd" id="chainDD" aria-label="Previous chainage">▼</button><div class="ddlist" id="chainList" hidden></div></div></div>
-<div class="field wide gps-field"><div class="gps-actions"><button type="button" class="secondary gps-btn" id="gpsMapBtn">GPS MAP</button><button type="button" class="secondary gps-btn" id="gpsFindBtn">Find Nearby</button><button type="button" class="secondary gps-btn" id="gpsAutoBtn">Auto GPS: OFF</button></div><small class="gps-status" id="gpsStatus">Map each chainage once at its actual road location. Saved map works offline.</small><div class="gps-suggestion-wrap"><label for="gpsSuggestion">GPS Chainage Suggestion</label><div class="gps-suggestion-row"><input id="gpsSuggestion" class="gps-suggestion" readonly placeholder="No GPS suggestion yet"><button type="button" class="secondary gps-use-btn" id="gpsUseBtn">Correct ✓</button><button type="button" class="secondary gps-reject-btn" id="gpsRejectBtn">Not correct</button></div></div></div><div class="field wide"><div class="info" id="info"></div></div>
+<div class="field wide gps-field"><div class="gps-actions"><button type="button" class="secondary gps-btn" id="gpsMapBtn">GPS MAP</button><button type="button" class="secondary gps-btn" id="gpsFindBtn">Find Nearby</button><button type="button" class="secondary gps-btn" id="gpsAutoBtn">Auto GPS: OFF</button></div><small class="gps-status" id="gpsStatus">For each 30 m chainage, save START and END GPS points. Completed sections work offline.</small><div class="gps-suggestion-wrap"><label for="gpsSuggestion">GPS Chainage Suggestion</label><div class="gps-suggestion-row"><input id="gpsSuggestion" class="gps-suggestion" readonly placeholder="No GPS suggestion yet"><button type="button" class="secondary gps-use-btn" id="gpsUseBtn">Correct ✓</button><button type="button" class="secondary gps-reject-btn" id="gpsRejectBtn">Not correct</button></div></div></div><div class="field wide"><div class="info" id="info"></div></div>
 <div class="field wide save-field"><button class="primary" type="submit" id="saveBtn">Save Entry</button></div>
 </form>
 <div class="actions"><button class="secondary" id="cancelEdit" hidden>Cancel Edit</button><button class="secondary" id="exportBtn">Export / Backup (Excel)</button><button class="secondary" id="importBtn">Import (Excel / CSV)</button><input type="file" id="importFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
@@ -1252,28 +1252,41 @@ function gpsStatus(msg,bad=false){const el=$("gpsStatus");if(el){el.textContent=
 function gpsPosition(){return new Promise((resolve,reject)=>{if(!navigator.geolocation)return reject(new Error("GPS/location is not available in this browser."));navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
 function gpsError(e){if(e&&e.code===1)return "Location permission denied. Allow location access for this app.";if(e&&e.code===2)return "GPS location unavailable. Turn on phone location and try outdoors.";if(e&&e.code===3)return "GPS took too long. Try again in an open area.";return e&&e.message?e.message:"Could not get GPS location."}
 function gpsDistance(a,b){const rad=x=>x*Math.PI/180,R=6371000,dLat=rad(b.lat-a.lat),dLon=rad(b.lon-a.lon),x=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function gpsSegmentDistance(p,a,b){
+ const rad=Math.PI/180,lat0=p.lat*rad,scaleX=6371000*Math.cos(lat0)*rad,scaleY=6371000*rad;
+ const ax=(a.lon-p.lon)*scaleX,ay=(a.lat-p.lat)*scaleY,bx=(b.lon-p.lon)*scaleX,by=(b.lat-p.lat)*scaleY;
+ const dx=bx-ax,dy=by-ay,len=dx*dx+dy*dy;
+ const t=len?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/len)):0;
+ return Math.hypot(ax+t*dx,ay+t*dy)
+}
 $("gpsMapBtn").addEventListener("click",async()=>{
  const chain=$("chainage").value.trim(),reach=normReach($("reach").value);
  if(!parseCh(chain)){gpsStatus("Enter a valid chainage such as 30+60 before mapping.",true);$("chainage").focus();return}
- gpsStatus("Getting GPS location…");
+ gpsStatus("Getting GPS location for this chainage boundary…");
  try{
   const pos=await gpsPosition(),acc=Math.round(pos.coords.accuracy||999);
   if(acc>25){gpsStatus("GPS accuracy is "+acc+" m. Wait for a better signal (25 m or less) and tap GPS MAP again.",true);return}
-  const map=readGpsMap(),key=gpsKey(reach,chain),old=map[key];
-  if(old&&!confirm("This chainage already has a GPS point. Replace it with the current location?"))return;
-  map[key]={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:acc,updated:Date.now()};
-  localStorage.setItem(GPS_MAP_KEY,JSON.stringify(map));
-  gpsStatus("Saved "+chain+" for "+reach+" (GPS accuracy about "+acc+" m).");
+  const map=readGpsMap(),key=gpsKey(reach,chain),old=map[key],point={lat:pos.coords.latitude,lon:pos.coords.longitude,accuracy:acc,updated:Date.now()};
+  if(!old||!old.start||old.end){
+   if(old&&old.start&&old.end&&!confirm("Both GPS boundary points are already saved for "+chain+". Start mapping this chainage again?"))return;
+   map[key]={start:point,end:null,updated:Date.now()};
+   localStorage.setItem(GPS_MAP_KEY,JSON.stringify(map));
+   gpsStatus("START point saved for "+chain+". Move to the other end of this 30 m section, then tap GPS MAP again to save END.");
+  }else{
+   map[key]={...old,end:point,updated:Date.now()};
+   localStorage.setItem(GPS_MAP_KEY,JSON.stringify(map));
+   gpsStatus("Both START and END points saved for "+chain+". This 30 m section is ready for GPS matching.");
+  }
  }catch(e){gpsStatus(gpsError(e),true)}
 });
 $("gpsFindBtn").addEventListener("click",async()=>{
- const reach=normReach($("reach").value),map=readGpsMap(),items=Object.keys(map).filter(k=>k.startsWith(reach+"||")).map(k=>({chain:k.slice((reach+"||").length),...map[k]}));
- if(!items.length){gpsStatus("No GPS points mapped for this reach. Select a chainage and tap GPS MAP at each section first.",true);return}
+ const reach=normReach($("reach").value),map=readGpsMap(),items=Object.keys(map).filter(k=>k.startsWith(reach+"||")).map(k=>({chain:k.slice((reach+"||").length),...map[k]})).filter(x=>x.start&&x.end);
+ if(!items.length){gpsStatus("No complete GPS sections for this reach. Save START and END points for each 30 m chainage section first.",true);return}
  gpsStatus("Checking your nearby chainage…");
  try{
   const pos=await gpsPosition(),here={lat:pos.coords.latitude,lon:pos.coords.longitude},acc=pos.coords.accuracy||999;
   if(acc>35){gpsStatus("GPS accuracy is "+Math.round(acc)+" m. Wait for a clearer signal and try again.",true);return}
-  items.forEach(x=>x.distance=gpsDistance(here,{lat:x.lat,lon:x.lon}));items.sort((a,b)=>a.distance-b.distance);
+  items.forEach(x=>x.distance=gpsSegmentDistance(here,x.start,x.end));items.sort((a,b)=>a.distance-b.distance);
   const best=items[0],limit=Math.max(18,Math.min(35,acc+10));
   if(best.distance>limit){gpsStatus("No mapped chainage close enough (nearest is "+Math.round(best.distance)+" m).",true);return}
   $("gpsSuggestion").value=best.chain;$("gpsSuggestion").dataset.chain=best.chain;
@@ -1296,12 +1309,12 @@ $("gpsRejectBtn").addEventListener("click",()=>{
 });
 let gpsWatchId=null;
 function matchGpsPosition(pos){
- const reach=normReach($("reach").value),map=readGpsMap(),items=Object.keys(map).filter(k=>k.startsWith(reach+"||")).map(k=>({chain:k.slice((reach+"||").length),...map[k]}));
+ const reach=normReach($("reach").value),map=readGpsMap(),items=Object.keys(map).filter(k=>k.startsWith(reach+"||")).map(k=>({chain:k.slice((reach+"||").length),...map[k]})).filter(x=>x.start&&x.end);
  const acc=pos.coords.accuracy||999;
- if(!items.length){gpsStatus("No GPS points mapped for this reach. Select a chainage and tap GPS MAP at each section first.",true);return}
+ if(!items.length){gpsStatus("No complete GPS sections for this reach. Save START and END points for each 30 m chainage section first.",true);return}
  if(acc>35){gpsStatus("Waiting for better GPS accuracy (current "+Math.round(acc)+" m)…",true);return}
  const here={lat:pos.coords.latitude,lon:pos.coords.longitude};
- items.forEach(x=>x.distance=gpsDistance(here,{lat:x.lat,lon:x.lon}));items.sort((a,b)=>a.distance-b.distance);
+ items.forEach(x=>x.distance=gpsSegmentDistance(here,x.start,x.end));items.sort((a,b)=>a.distance-b.distance);
  const best=items[0],limit=Math.max(18,Math.min(35,acc+10));
  if(best.distance>limit){gpsStatus("No mapped chainage close enough (nearest is "+Math.round(best.distance)+" m).",true);return}
  if($("gpsSuggestion").value!==best.chain){$("gpsSuggestion").value=best.chain;$("gpsSuggestion").dataset.chain=best.chain}
@@ -1311,7 +1324,7 @@ $("gpsAutoBtn").addEventListener("click",()=>{
  if(gpsWatchId!==null){navigator.geolocation.clearWatch(gpsWatchId);gpsWatchId=null;$("gpsAutoBtn").textContent="Auto GPS: OFF";gpsStatus("Automatic GPS matching is off.");return}
  if(!navigator.geolocation){gpsStatus("GPS/location is not available in this browser.",true);return}
  const reach=normReach($("reach").value),map=readGpsMap();
- if(!Object.keys(map).some(k=>k.startsWith(reach+"||"))){gpsStatus("Map chainages for this reach first using GPS MAP.",true);return}
+ if(!Object.keys(map).some(k=>k.startsWith(reach+"||")&&map[k]&&map[k].start&&map[k].end)){gpsStatus("Map at least one complete 30 m section with START and END points first.",true);return}
  $("gpsAutoBtn").textContent="Auto GPS: ON";gpsStatus("Automatic matching is on for "+reach+". Keep this app open.");
  gpsWatchId=navigator.geolocation.watchPosition(pos=>matchGpsPosition(pos),e=>gpsStatus(gpsError(e),true),{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
 });
