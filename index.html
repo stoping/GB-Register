@@ -26,7 +26,7 @@ form{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{font-size:13px;font-weight:600;color:#40564e}
 input{width:100%;padding:12px;border:1px solid #cbd8d2;border-radius:9px;font:inherit;background:#fff}
 button{border:0;border-radius:10px;padding:12px 13px;font:600 14px system-ui;cursor:pointer}
-.primary{background:var(--green2);color:white}.secondary{background:#e6efeb;color:var(--green)}.gps-field{grid-column:1/-1;width:100%;min-width:0}.gps-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));direction:ltr;gap:6px;margin-top:2px;width:100%;min-width:0;box-sizing:border-box}.gps-btn{display:block;width:100%;min-width:0;box-sizing:border-box;padding:9px 2px;font-size:clamp(10px,2.8vw,12px);white-space:nowrap;text-align:center}.gps-status{font-size:11px;color:#52675f;line-height:1.35;min-height:15px}
+.primary{background:var(--green2);color:white}.secondary{background:#e6efeb;color:var(--green)}.gps-field{grid-column:1/-1;width:100%;min-width:0}.gps-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));direction:ltr;gap:6px;margin-top:2px;width:100%;min-width:0;box-sizing:border-box}.gps-btn{width:100%;min-width:0;box-sizing:border-box;padding:9px 2px;font-size:clamp(10px,2.8vw,12px);white-space:nowrap;text-align:center}.gps-status{display:block;font-size:11px;color:#52675f;line-height:1.35;min-height:15px;margin-top:4px}.gps-suggestion-wrap{margin-top:8px;max-width:100%}.gps-suggestion-wrap label{font-size:11px;color:#64776e}.gps-suggestion-row{display:flex;align-items:center;gap:6px}.gps-suggestion{flex:1;min-width:0;padding:6px 8px!important;font-size:12px!important;height:34px;background:#f4f7f5!important;color:#35584b}.gps-use-btn{flex:0 0 auto;padding:7px 9px;font-size:11px}
 .danger{background:#fff0ef;color:#a12b22}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
 .day{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
@@ -589,8 +589,8 @@ input{padding:9px}
 <div class="field"><label for="date">Date *</label><input id="date" type="date" required></div>
 <div class="field" id="boatField"><label for="boat">Party Name *</label><div class="combo"><input id="boat" required placeholder="e.g. Bindaban" autocomplete="off"><button type="button" class="dd" id="boatDD" aria-label="Previous party names">▼</button><div class="ddlist" id="boatList" hidden></div></div></div>
 <div class="field"><label for="launch">Quantity (Nos) *</label><input id="launch" type="number" inputmode="numeric" min="0" step="1" required placeholder="0"></div>
-<div class="field" id="chainageField"><label for="chainage">Chainage *</label><div class="combo"><input id="chainage" required placeholder="e.g. 30+60" autocomplete="off"><button type="button" class="dd" id="chainDD" aria-label="Previous chainage">▼</button><div class="ddlist" id="chainList" hidden></div></div></div><div class="field wide gps-field"><div class="gps-actions"><button type="button" class="secondary gps-btn" id="gpsMapBtn">GPS MAP</button><button type="button" class="secondary gps-btn" id="gpsFindBtn">Find Nearby</button><button type="button" class="secondary gps-btn" id="gpsAutoBtn">Auto GPS: OFF</button></div><small class="gps-status" id="gpsStatus">Map each chainage once at its actual road location. Saved map works offline.</small></div>
-<div class="field wide"><div class="info" id="info"></div></div>
+<div class="field" id="chainageField"><label for="chainage">Chainage *</label><div class="combo"><input id="chainage" required placeholder="e.g. 30+60" autocomplete="off"><button type="button" class="dd" id="chainDD" aria-label="Previous chainage">▼</button><div class="ddlist" id="chainList" hidden></div></div></div>
+<div class="field wide gps-field"><div class="gps-actions"><button type="button" class="secondary gps-btn" id="gpsMapBtn">GPS MAP</button><button type="button" class="secondary gps-btn" id="gpsFindBtn">Find Nearby</button><button type="button" class="secondary gps-btn" id="gpsAutoBtn">Auto GPS: OFF</button></div><small class="gps-status" id="gpsStatus">Map each chainage once at its actual road location. Saved map works offline.</small><div class="gps-suggestion-wrap"><label for="gpsSuggestion">GPS Chainage Suggestion</label><div class="gps-suggestion-row"><input id="gpsSuggestion" class="gps-suggestion" readonly placeholder="No GPS suggestion yet"><button type="button" class="secondary gps-use-btn" id="gpsUseBtn">Use GPS Chainage</button></div></div></div><div class="field wide"><div class="info" id="info"></div></div>
 <div class="field wide save-field"><button class="primary" type="submit" id="saveBtn">Save Entry</button></div>
 </form>
 <div class="actions"><button class="secondary" id="cancelEdit" hidden>Cancel Edit</button><button class="secondary" id="exportBtn">Export / Backup (Excel)</button><button class="secondary" id="importBtn">Import (Excel / CSV)</button><input type="file" id="importFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
@@ -1276,11 +1276,17 @@ $("gpsFindBtn").addEventListener("click",async()=>{
   items.forEach(x=>x.distance=gpsDistance(here,{lat:x.lat,lon:x.lon}));items.sort((a,b)=>a.distance-b.distance);
   const best=items[0],limit=Math.max(18,Math.min(35,acc+10));
   if(best.distance>limit){gpsStatus("No mapped chainage close enough (nearest is "+Math.round(best.distance)+" m).",true);return}
-  $("chainage").value=best.chain;$("chainage").dataset.suggested="1";saveChainMemory();updateInfo();
+  $("gpsSuggestion").value=best.chain;$("gpsSuggestion").dataset.chain=best.chain;
   gpsStatus("Matched "+best.chain+" · about "+Math.round(best.distance)+" m away (GPS accuracy "+Math.round(acc)+" m).");
  }catch(e){gpsStatus(gpsError(e),true)}
 });
 
+$("gpsUseBtn").addEventListener("click",()=>{
+ const suggested=$("gpsSuggestion").value.trim();
+ if(!suggested){gpsStatus("No GPS chainage suggestion yet. Tap Find Nearby or switch Auto GPS on.",true);return}
+ $("chainage").value=suggested;$("chainage").dataset.suggested="1";saveChainMemory();updateInfo();
+ gpsStatus("GPS chainage "+suggested+" copied to the main Chainage field.");
+});
 let gpsWatchId=null;
 function matchGpsPosition(pos){
  const reach=normReach($("reach").value),map=readGpsMap(),items=Object.keys(map).filter(k=>k.startsWith(reach+"||")).map(k=>({chain:k.slice((reach+"||").length),...map[k]}));
@@ -1291,7 +1297,7 @@ function matchGpsPosition(pos){
  items.forEach(x=>x.distance=gpsDistance(here,{lat:x.lat,lon:x.lon}));items.sort((a,b)=>a.distance-b.distance);
  const best=items[0],limit=Math.max(18,Math.min(35,acc+10));
  if(best.distance>limit){gpsStatus("No mapped chainage close enough (nearest is "+Math.round(best.distance)+" m).",true);return}
- if($("chainage").value!==best.chain){$("chainage").value=best.chain;$("chainage").dataset.suggested="1";saveChainMemory();updateInfo()}
+ if($("gpsSuggestion").value!==best.chain){$("gpsSuggestion").value=best.chain;$("gpsSuggestion").dataset.chain=best.chain}
  gpsStatus("Auto matched "+best.chain+" · about "+Math.round(best.distance)+" m away (GPS accuracy "+Math.round(acc)+" m).");
 }
 $("gpsAutoBtn").addEventListener("click",()=>{
