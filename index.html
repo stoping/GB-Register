@@ -590,7 +590,7 @@ input{padding:9px}
 <div class="field" id="boatField"><label for="boat">Party Name *</label><div class="combo"><input id="boat" required placeholder="e.g. Bindaban" autocomplete="off"><button type="button" class="dd" id="boatDD" aria-label="Previous party names">▼</button><div class="ddlist" id="boatList" hidden></div></div></div>
 <div class="field"><label for="launch">Quantity (Nos) *</label><input id="launch" type="number" inputmode="numeric" min="0" step="1" required placeholder="0"></div>
 <div class="field" id="chainageField"><label for="chainage">Chainage *</label><div class="combo"><input id="chainage" required placeholder="e.g. 30+60" autocomplete="off"><button type="button" class="dd" id="chainDD" aria-label="Previous chainage">▼</button><div class="ddlist" id="chainList" hidden></div></div></div>
-<div class="field wide gps-field"><div class="gps-actions"><button type="button" class="secondary gps-btn" id="gpsStartBtn">Mark Start GPS</button><button type="button" class="secondary gps-btn" id="gpsEndBtn">Mark End GPS</button><button type="button" class="secondary gps-btn" id="gpsFindBtn">Find Nearby</button><button type="button" class="secondary gps-btn" id="gpsAutoBtn">Auto GPS: OFF</button></div><small class="gps-status" id="gpsStatus">Select a chainage, then separately mark its START and END GPS positions. Save both points for every 30 m section.</small><div class="gps-suggestion-wrap"><label for="gpsSuggestion">GPS Chainage Suggestion</label><div class="gps-suggestion-row"><input id="gpsSuggestion" class="gps-suggestion" readonly placeholder="No GPS suggestion yet"><button type="button" class="secondary gps-use-btn" id="gpsUseBtn">Correct ✓</button><button type="button" class="secondary gps-reject-btn" id="gpsRejectBtn">Not correct</button></div></div></div><div class="field wide"><div class="info" id="info"></div></div>
+<div class="field wide gps-field"><div class="gps-actions"><button type="button" class="secondary gps-btn" id="gpsStartBtn">Mark Start GPS</button><button type="button" class="secondary gps-btn" id="gpsEndBtn">Mark End GPS</button><button type="button" class="secondary gps-btn" id="gpsFindBtn">Find Nearby</button><button type="button" class="secondary gps-btn" id="gpsAutoBtn">Auto GPS: OFF</button><button type="button" class="secondary gps-btn" id="gpsBackwardBtn">Start Backward GPS</button></div><small class="gps-status" id="gpsStatus">Select a chainage, then separately mark its START and END GPS positions. Save both points for every 30 m section.</small><div class="gps-suggestion-wrap"><label for="gpsSuggestion">GPS Chainage Suggestion</label><div class="gps-suggestion-row"><input id="gpsSuggestion" class="gps-suggestion" readonly placeholder="No GPS suggestion yet"><button type="button" class="secondary gps-use-btn" id="gpsUseBtn">Correct ✓</button><button type="button" class="secondary gps-reject-btn" id="gpsRejectBtn">Not correct</button></div></div></div><div class="field wide"><div class="info" id="info"></div></div>
 <div class="field wide save-field"><button class="primary" type="submit" id="saveBtn">Save Entry</button></div>
 </form>
 <div class="actions"><button class="secondary" id="cancelEdit" hidden>Cancel Edit</button><button class="secondary" id="exportBtn">Export / Backup (Excel)</button><button class="secondary" id="importBtn">Import (Excel / CSV)</button><input type="file" id="importFile" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></div>
@@ -1305,6 +1305,52 @@ $("gpsRejectBtn").addEventListener("click",()=>{
  $("gpsSuggestion").value="";delete $("gpsSuggestion").dataset.chain;
  gpsStatus("You marked "+rejected+" as not correct. Main Chainage was not changed. Check GPS again or enter the correct chainage manually.",true);
 });
+
+/* Backward tracking starts at the saved END of the selected chainage.
+   Each 30 m of GPS-measured movement selects the preceding mapped section. */
+let gpsBackwardWatchId=null,gpsBackwardLast=null,gpsBackwardTravel=0,gpsBackwardItems=[],gpsBackwardStartIndex=-1;
+function stopBackwardGps(message){
+ if(gpsBackwardWatchId!==null){navigator.geolocation.clearWatch(gpsBackwardWatchId);gpsBackwardWatchId=null}
+ $("gpsBackwardBtn").textContent="Start Backward GPS";
+ if(message)gpsStatus(message);
+}
+$("gpsBackwardBtn").addEventListener("click",async()=>{
+ if(gpsBackwardWatchId!==null){stopBackwardGps("Backward GPS tracking stopped.");return}
+ const reach=normReach($("reach").value),selected=normCh($("chainage").value),map=readGpsMap();
+ const items=Object.keys(map).filter(k=>k.startsWith(reach+"||"))
+  .map(k=>({chain:k.slice((reach+"||").length),...map[k]}))
+  .filter(x=>x.start&&x.end&&parseCh(x.chain))
+  .sort((a,b)=>parseCh(a.chain).a-parseCh(b.chain).a);
+ const index=items.findIndex(x=>normCh(x.chain)===selected);
+ if(index<0){gpsStatus("Select a chainage with saved START and END GPS points first.",true);return}
+ if(index===0){gpsStatus("There is no earlier mapped chainage before "+selected+".",true);return}
+ gpsStatus("Checking whether you are at the saved END point of "+selected+"…");
+ try{
+  const pos=await gpsPosition(),here={lat:pos.coords.latitude,lon:pos.coords.longitude};
+  const end=items[index].end,dist=gpsDistance(here,end),acc=pos.coords.accuracy||999;
+  if(acc>25||dist>Math.max(20,acc+8)){
+   gpsStatus("Go to the saved END point of "+selected+" first. Distance: about "+Math.round(dist)+" m; GPS accuracy: "+Math.round(acc)+" m.",true);return
+  }
+  gpsBackwardItems=items;gpsBackwardStartIndex=index;gpsBackwardLast=here;gpsBackwardTravel=0;
+  $("gpsBackwardBtn").textContent="Stop Backward GPS";
+  gpsStatus("Backward tracking started from END of "+selected+". Walk backward; every 30 m GPS movement will suggest the previous chainage. Confirm each suggestion.");
+  gpsBackwardWatchId=navigator.geolocation.watchPosition(next=>{
+   const point={lat:next.coords.latitude,lon:next.coords.longitude},accuracy=next.coords.accuracy||999;
+   if(accuracy>35){gpsStatus("Backward tracking: waiting for better GPS accuracy ("+Math.round(accuracy)+" m).",true);return}
+   if(gpsBackwardLast)gpsBackwardTravel+=gpsDistance(gpsBackwardLast,point);
+   gpsBackwardLast=point;
+   const steps=Math.floor(gpsBackwardTravel/30);
+   const targetIndex=Math.max(0,gpsBackwardStartIndex-steps);
+   const target=gpsBackwardItems[targetIndex];
+   if(target&&$("gpsSuggestion").value!==target.chain){
+    $("gpsSuggestion").value=target.chain;$("gpsSuggestion").dataset.chain=target.chain;
+    gpsStatus("Backward movement: about "+Math.round(gpsBackwardTravel)+" m from END of "+gpsBackwardItems[gpsBackwardStartIndex].chain+". Suggested "+target.chain+". Confirm Correct ✓ or Not correct.");
+   }
+   if(targetIndex===0&&steps>=gpsBackwardStartIndex)stopBackwardGps("Reached the earliest mapped chainage "+target.chain+". Backward tracking stopped.");
+  },e=>stopBackwardGps(gpsError(e)),{enableHighAccuracy:true,maximumAge:1000,timeout:20000});
+ }catch(e){gpsStatus(gpsError(e),true)}
+});
+
 let gpsWatchId=null;
 function matchGpsPosition(pos){
  const reach=normReach($("reach").value),map=readGpsMap(),items=Object.keys(map).filter(k=>k.startsWith(reach+"||")).map(k=>({chain:k.slice((reach+"||").length),...map[k]})).filter(x=>x.start&&x.end);
@@ -1327,7 +1373,7 @@ $("gpsAutoBtn").addEventListener("click",()=>{
  gpsWatchId=navigator.geolocation.watchPosition(pos=>matchGpsPosition(pos),e=>gpsStatus(gpsError(e),true),{enableHighAccuracy:true,maximumAge:3000,timeout:20000});
 });
 $("reach").addEventListener("change",()=>{if(gpsWatchId!==null)gpsStatus("Automatic GPS matching is active for the selected reach.");});
-window.addEventListener("pagehide",()=>{if(gpsWatchId!==null)navigator.geolocation.clearWatch(gpsWatchId)});
+window.addEventListener("pagehide",()=>{if(gpsWatchId!==null)navigator.geolocation.clearWatch(gpsWatchId);if(gpsBackwardWatchId!==null)navigator.geolocation.clearWatch(gpsBackwardWatchId)});
 
 
 function clearIssuePartyOnBackspace(e){const el=e.target;if(el.dataset.suggested==="1"&&(e.inputType==="deleteContentBackward"||e.key==="Backspace")){el.value="";el.dataset.suggested="";el.dataset.selectedValue="";if(e.preventDefault)e.preventDefault()}}$("issueParty").addEventListener("keydown",clearIssuePartyOnBackspace);$("issueParty").addEventListener("beforeinput",clearIssuePartyOnBackspace);
